@@ -136,6 +136,26 @@ export async function resendVerificationEmail(email) {
   return handleResponse(response);
 }
 
+/** Request Password Reset Link */
+export async function forgotPassword(email) {
+  const response = await fetch(`${API_BASE_URL}/api/auth/forgot-password`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+    body: JSON.stringify({ email }),
+  });
+  return handleResponse(response);
+}
+
+/** Reset Password via token from reset email link */
+export async function resetPassword(token, newPassword) {
+  const response = await fetch(`${API_BASE_URL}/api/auth/reset-password`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+    body: JSON.stringify({ token, new_password: newPassword }),
+  });
+  return handleResponse(response);
+}
+
 /** Get Current User Profile */
 export async function getMe() {
   const response = await fetch(`${API_BASE_URL}/api/auth/me`, {

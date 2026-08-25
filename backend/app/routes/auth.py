@@ -18,7 +18,12 @@ from backend.app.services.email_service import EmailService
 router = APIRouter(prefix="/api/auth", tags=["Farmer Authentication"])
 
 TOKEN_EXPIRY_MINUTES = 30
+RESET_TOKEN_EXPIRY_MINUTES = 30
 RESEND_COOLDOWN_SECONDS = 60
+RESET_REQUEST_COOLDOWN_SECONDS = 60
+FORGOT_PASSWORD_GENERIC_MESSAGE = (
+    "If an account exists for this email, a password reset link has been sent."
+)
 
 # --- Request / Response Models ---
 
@@ -53,6 +58,13 @@ class ResendVerificationRequest(BaseModel):
 class VerifyAndSetPasswordRequest(BaseModel):
     token: str = Field(..., description="Cryptographic verification token")
     password: str = Field(..., min_length=6, description="New account password (minimum 6 characters)")
+
+class ForgotPasswordRequest(BaseModel):
+    email: EmailStr = Field(..., description="Registered farmer email address")
+
+class ResetPasswordRequest(BaseModel):
+    token: str = Field(..., description="Password reset token from the email link")
+    new_password: str = Field(..., min_length=6, description="New account password (minimum 6 characters)")
 
 
 @router.post(
@@ -244,6 +256,100 @@ def resend_verification(request_data: ResendVerificationRequest, db: Session = D
     return {
         "status": "success",
         "message": "Verification email sent. Please check your inbox."
+    }
+
+
+@router.post(
+    "/forgot-password",
+    status_code=status.HTTP_200_OK,
+    summary="Request Password Reset Link"
+)
+def forgot_password(request_data: ForgotPasswordRequest, db: Session = Depends(get_db)):
+    """
+    Initiates a password reset. Always returns a generic response to prevent
+    account enumeration. Only SHA-256 token hashes are persisted, never raw tokens.
+    """
+    email_clean = request_data.email.strip().lower()
+
+    user = db.query(User).filter(User.email == email_clean).first()
+    if not user or not user.is_verified:
+        # Do not reveal whether the account exists (unverified users use the verification flow instead)
+        return {
+            "status": "success",
+            "message": FORGOT_PASSWORD_GENERIC_MESSAGE
+        }
+
+    # Apply 60-second cooldown rate limiting to prevent mail abuse
+    if user.reset_sent_at:
+        elapsed = (datetime.utcnow() - user.reset_sent_at).total_seconds()
+        if elapsed < RESET_REQUEST_COOLDOWN_SECONDS:
+            remaining = int(RESET_REQUEST_COOLDOWN_SECONDS - elapsed)
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail=f"Please wait {remaining} seconds before requesting another password reset email."
+            )
+
+    raw_token = secrets.token_urlsafe(32)
+    token_hash = hashlib.sha256(raw_token.encode('utf-8')).hexdigest()
+    expires_at = datetime.utcnow() + timedelta(minutes=RESET_TOKEN_EXPIRY_MINUTES)
+
+    # Persist only the hash; a new request supersedes any previous reset token
+    user.reset_token_hash = token_hash
+    user.reset_token_expires_at = expires_at
+    user.reset_sent_at = datetime.utcnow()
+    db.commit()
+
+    EmailService.send_password_reset_email(user.email, user.full_name, raw_token)
+
+    return {
+        "status": "success",
+        "message": FORGOT_PASSWORD_GENERIC_MESSAGE
+    }
+
+
+@router.post(
+    "/reset-password",
+    status_code=status.HTTP_200_OK,
+    summary="Reset Account Password with Token"
+)
+def reset_password(request_data: ResetPasswordRequest, db: Session = Depends(get_db)):
+    """
+    Completes a password reset using a time-limited, single-use token.
+    The token is consumed on success so it cannot be reused.
+    """
+    token = request_data.token
+    if not token or not token.strip():
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Password reset token is required."
+        )
+
+    token_hash = hashlib.sha256(token.strip().encode('utf-8')).hexdigest()
+
+    user = db.query(User).filter(User.reset_token_hash == token_hash).first()
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid or unrecognized password reset token."
+        )
+
+    if user.reset_token_expires_at and datetime.utcnow() > user.reset_token_expires_at:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Password reset link has expired. Please request a new one."
+        )
+
+    # Hash and save the new password using the existing password hashing implementation
+    user.hashed_password = AuthService.hash_password(request_data.new_password)
+
+    # Consume the token so it cannot be reused
+    user.reset_token_hash = None
+    user.reset_token_expires_at = None
+    db.commit()
+
+    return {
+        "status": "success",
+        "message": "Your password has been updated successfully. You can now log in with your new password."
     }
 
 

@@ -21,6 +21,11 @@ class User(Base):
     verification_token_hash = Column(String(255), nullable=True)
     verification_token_expires_at = Column(DateTime, nullable=True)
     verification_sent_at = Column(DateTime, nullable=True)
+
+    # Password reset fields (only SHA-256 token hashes are stored, never raw tokens)
+    reset_token_hash = Column(String(255), nullable=True)
+    reset_token_expires_at = Column(DateTime, nullable=True)
+    reset_sent_at = Column(DateTime, nullable=True)
     
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
 

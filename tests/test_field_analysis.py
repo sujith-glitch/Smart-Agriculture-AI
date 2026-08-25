@@ -1,6 +1,7 @@
 import os
 import sys
 import json
+import uuid
 from unittest.mock import patch, MagicMock
 
 # Ensure workspace root is in sys.path
@@ -12,6 +13,7 @@ import pytest
 from fastapi.testclient import TestClient
 from backend.app.main import app
 from backend.app.services.weather_service import WeatherService
+from backend.app.services.email_service import EmailService
 from backend.app.services.field_analysis_service import FieldAnalysisService
 
 client = TestClient(app)
@@ -32,23 +34,36 @@ MOCK_WEATHER_DATA = {
     "wind_speed": 12.4
 }
 
-def get_auth_headers(email: str = "field_test_user@example.com"):
-    """Helper to get authentication headers for field analysis tests."""
-    signup_res = client.post("/api/auth/signup", json={
-        "email": email,
-        "password": "password123",
-        "full_name": "Field Tester"
-    })
-    if signup_res.status_code == 201:
-        token = signup_res.json()["access_token"]
-    else:
-        login_res = client.post("/api/auth/login", json={
-            "email": email,
-            "password": "password123"
-        })
-        token = login_res.json()["access_token"]
+def get_auth_headers(email: str = None):
+    """Helper to get authentication headers for field analysis tests.
 
-    return {"Authorization": f"Bearer {token}"}
+    Uses a unique email per call so repeated runs against the persistent
+    SQLite database never collide with an already-registered account.
+    Follows the current auth flow: signup -> verify-email -> login.
+    """
+    if email is None:
+        email = f"field_test_user_{uuid.uuid4().hex[:6]}@example.com"
+    password = "password123"
+
+    with patch.object(EmailService, 'send_verification_email') as mock_send:
+        mock_send.return_value = True
+        signup_res = client.post("/api/auth/signup", json={
+            "email": email,
+            "full_name": "Field Tester"
+        })
+        assert signup_res.status_code == 201
+        raw_token = mock_send.call_args[0][2]
+
+    verify_res = client.post("/api/auth/verify-email", json={"token": raw_token, "password": password})
+    assert verify_res.status_code == 200
+
+    login_res = client.post("/api/auth/login", json={
+        "email": email,
+        "password": password
+    })
+    assert login_res.status_code == 200
+
+    return {"Authorization": f"Bearer {login_res.json()['access_token']}"}
 
 
 def test_weather_service_mocked():

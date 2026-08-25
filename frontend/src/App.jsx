@@ -4,16 +4,24 @@ import Dashboard from './pages/Dashboard';
 import Login from './pages/Login';
 import Signup from './pages/Signup';
 import VerifyEmail from './pages/VerifyEmail';
+import ForgotPassword from './pages/ForgotPassword';
+import ResetPassword from './pages/ResetPassword';
 
 function App() {
   const [user, setUser] = useState(null);
-  const [authView, setAuthView] = useState('login'); // 'login' | 'signup' | 'verify'
+  const [authView, setAuthView] = useState('login'); // 'login' | 'signup' | 'verify' | 'forgot' | 'reset'
   const [isAuthInitializing, setIsAuthInitializing] = useState(true);
 
   // Initialize and check authenticated user session or URL verification token
   const initUserSession = useCallback(async () => {
-    // If URL contains ?token=..., default view to 'verify'
-    if (window.location.search.includes('token=')) {
+    const currentPath = window.location.pathname.replace(/\/+$/, '');
+
+    if (currentPath.endsWith('/forgot-password')) {
+      setAuthView('forgot');
+    } else if (currentPath.endsWith('/reset-password') && window.location.search.includes('token=')) {
+      setAuthView('reset');
+    } else if (window.location.search.includes('token=')) {
+      // Legacy/default: any other URL carrying ?token= is an email verification link
       setAuthView('verify');
     }
 
@@ -56,6 +64,12 @@ function App() {
     setAuthView('login');
   };
 
+  // Navigate to an auth view and clean the browser address bar query/path
+  const switchAuthView = (view) => {
+    setAuthView(view);
+    window.history.replaceState({}, document.title, '/');
+  };
+
   if (isAuthInitializing) {
     return (
       <div className="container center-loading">
@@ -72,11 +86,27 @@ function App() {
     return (
       <VerifyEmail
         user={user}
-        onContinue={() => {
-          setAuthView('login');
-          // Clear query params from browser address bar cleanly
-          window.history.replaceState({}, document.title, window.location.pathname);
-        }}
+        onContinue={() => switchAuthView('login')}
+      />
+    );
+  }
+
+  // Handle Forgot Password view
+  if (authView === 'forgot') {
+    return (
+      <ForgotPassword
+        onSwitchToLogin={() => switchAuthView('login')}
+      />
+    );
+  }
+
+  // Handle Reset Password view (token comes from reset email link)
+  if (authView === 'reset') {
+    return (
+      <ResetPassword
+        user={user}
+        onContinue={() => switchAuthView('login')}
+        onForgotPassword={() => switchAuthView('forgot')}
       />
     );
   }
@@ -100,6 +130,7 @@ function App() {
     <Login
       onLogin={handleLoginSubmit}
       onSwitchToSignup={() => setAuthView('signup')}
+      onSwitchToForgotPassword={() => switchAuthView('forgot')}
     />
   );
 }

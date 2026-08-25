@@ -2,7 +2,7 @@ import { useState } from 'react';
 import PropTypes from 'prop-types';
 import { resendVerificationEmail } from '../services/api';
 
-export function Login({ onLogin, onSwitchToSignup }) {
+export function Login({ onLogin, onSwitchToSignup, onSwitchToForgotPassword }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -124,6 +124,17 @@ export function Login({ onLogin, onSwitchToSignup }) {
             />
           </div>
 
+          <div className="form-group" style={{ textAlign: 'right', marginTop: '-0.25rem' }}>
+            <button
+              type="button"
+              className="btn-link"
+              style={{ marginLeft: 0 }}
+              onClick={onSwitchToForgotPassword}
+            >
+              Forgot Password?
+            </button>
+          </div>
+
           <button type="submit" className="btn-analyze" disabled={isLoading}>
             {isLoading ? (
               <>
@@ -151,6 +162,7 @@ export function Login({ onLogin, onSwitchToSignup }) {
 Login.propTypes = {
   onLogin: PropTypes.func.isRequired,
   onSwitchToSignup: PropTypes.func.isRequired,
+  onSwitchToForgotPassword: PropTypes.func.isRequired,
 };
 
 export default Login;

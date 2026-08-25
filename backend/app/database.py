@@ -88,5 +88,14 @@ def sync_database_schema():
                 if "verification_sent_at" not in columns:
                     conn.execute(text("ALTER TABLE users ADD COLUMN verification_sent_at DATETIME"))
                     logger.info("Migrated SQLite table 'users': Added 'verification_sent_at'.")
+                if "reset_token_hash" not in columns:
+                    conn.execute(text("ALTER TABLE users ADD COLUMN reset_token_hash VARCHAR(255)"))
+                    logger.info("Migrated SQLite table 'users': Added 'reset_token_hash'.")
+                if "reset_token_expires_at" not in columns:
+                    conn.execute(text("ALTER TABLE users ADD COLUMN reset_token_expires_at DATETIME"))
+                    logger.info("Migrated SQLite table 'users': Added 'reset_token_expires_at'.")
+                if "reset_sent_at" not in columns:
+                    conn.execute(text("ALTER TABLE users ADD COLUMN reset_sent_at DATETIME"))
+                    logger.info("Migrated SQLite table 'users': Added 'reset_sent_at'.")
     except Exception as e:
         logger.error(f"Error executing database schema migration: {e}")
