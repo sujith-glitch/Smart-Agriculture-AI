@@ -182,7 +182,7 @@ def test_authenticated_user_can_create_and_retrieve_history():
 
     payload = {
         "crop_type": "Tomato",
-        "location": {"latitude": 11.6643, "longitude": 78.1460},
+        "location": {"location_text": "Salem, Tamil Nadu"},
         "weather": {"temperature": 32.0, "humidity": 60.0, "precipitation": 0.0, "wind_speed": 12.0},
         "soil": {"current_soil_moisture": 35.0, "soil_ph": 6.5, "soil_temperature": 30.0},
         "analysis": {
@@ -217,7 +217,7 @@ def test_user_cannot_access_or_delete_another_users_analysis():
 
     payload = {
         "crop_type": "Rice",
-        "location": {"latitude": 13.0827, "longitude": 80.2707},
+        "location": {"location_text": "Chennai, Tamil Nadu"},
         "weather": {"temperature": 28.0, "humidity": 75.0, "precipitation": 5.0, "wind_speed": 8.0},
         "soil": {"current_soil_moisture": 50.0, "soil_ph": 6.8, "soil_temperature": 26.0},
         "analysis": {
@@ -252,7 +252,7 @@ def test_dashboard_summary_returns_correct_counts():
 
     p1 = {
         "crop_type": "Tomato",
-        "location": {"latitude": 11.6643, "longitude": 78.1460},
+        "location": {"location_text": "Coimbatore, Tamil Nadu"},
         "weather": {"temperature": 35.0, "humidity": 45.0, "precipitation": 0.0, "wind_speed": 15.0},
         "soil": {"current_soil_moisture": 25.0, "soil_ph": 6.5, "soil_temperature": 30.0},
         "analysis": {
@@ -279,8 +279,6 @@ def test_field_analysis_integration_auto_saves_history():
 
     payload = {
         "crop_type": "Tomato",
-        "latitude": 11.6643,
-        "longitude": 78.1460,
         "current_soil_moisture": 35.0,
         "soil_ph": 6.5,
         "soil_temperature": 30.0

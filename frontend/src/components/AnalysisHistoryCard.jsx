@@ -84,8 +84,8 @@ export function AnalysisHistoryCard({ item, onViewDetails, onDelete }) {
       <div className="history-metrics-row">
         <div className="history-sub-metric">
           <span className="sub-label">Location</span>
-          <span className="sub-val">
-            ({location?.latitude?.toFixed(2)}, {location?.longitude?.toFixed(2)})
+          <span className="sub-val history-location">
+            {location?.location_text?.trim() || 'Not recorded'}
           </span>
         </div>
 
@@ -120,8 +120,7 @@ AnalysisHistoryCard.propTypes = {
     id: PropTypes.number.isRequired,
     crop_type: PropTypes.string.isRequired,
     location: PropTypes.shape({
-      latitude: PropTypes.number,
-      longitude: PropTypes.number,
+      location_text: PropTypes.string,
     }),
     weather: PropTypes.shape({
       temperature: PropTypes.number,

@@ -6,11 +6,25 @@ import Signup from './pages/Signup';
 import VerifyEmail from './pages/VerifyEmail';
 import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
+import MyFarm from './pages/MyFarm';
+import FarmForm from './pages/FarmForm';
+import CropForm from './pages/CropForm';
+import CropDetail from './pages/CropDetail';
+import AppNav from './components/AppNav';
 
 function App() {
   const [user, setUser] = useState(null);
   const [authView, setAuthView] = useState('login'); // 'login' | 'signup' | 'verify' | 'forgot' | 'reset'
   const [isAuthInitializing, setIsAuthInitializing] = useState(true);
+
+  // Phase 2: lightweight in-app view routing for authenticated users.
+  // view: 'dashboard' | 'my-farm' | 'farm-form' | 'crop-form' | 'crop-detail'
+  const [route, setRoute] = useState({ view: 'dashboard', params: {} });
+
+  const navigate = useCallback((view, params = {}) => {
+    setRoute({ view, params });
+    window.scrollTo({ top: 0 });
+  }, []);
 
   // Initialize and check authenticated user session or URL verification token
   const initUserSession = useCallback(async () => {
@@ -113,7 +127,48 @@ function App() {
 
   // Render Authenticated Dashboard if user session exists and is verified
   if (user && user.is_verified) {
-    return <Dashboard user={user} onLogout={handleLogout} />;
+    const renderView = () => {
+      switch (route.view) {
+        case 'my-farm':
+          return <MyFarm onNavigate={navigate} />;
+        case 'farm-form':
+          return (
+            <FarmForm
+              farmId={route.params.farmId ?? null}
+              onNavigate={navigate}
+            />
+          );
+        case 'crop-form':
+          return (
+            <CropForm
+              farmId={route.params.farmId}
+              crop={route.params.crop ?? null}
+              onNavigate={navigate}
+            />
+          );
+        case 'crop-detail':
+          return (
+            <CropDetail
+              cropId={route.params.cropId}
+              onNavigate={navigate}
+            />
+          );
+        case 'dashboard':
+        default:
+          return <Dashboard user={user} onLogout={handleLogout} onNavigate={navigate} />;
+      }
+    };
+
+    const navActive = route.view.startsWith('farm') || route.view.startsWith('crop')
+      ? 'my-farm'
+      : 'dashboard';
+
+    return (
+      <div className="app-shell">
+        <AppNav active={navActive} onNavigate={navigate} />
+        <div className="app-main">{renderView()}</div>
+      </div>
+    );
   }
 
   // Render Unauthenticated Auth Views

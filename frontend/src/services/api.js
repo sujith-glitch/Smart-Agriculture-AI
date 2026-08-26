@@ -209,8 +209,6 @@ export async function getFieldAnalysis(payload) {
     headers: getHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify({
       crop_type: String(payload.crop_type),
-      latitude: Number(payload.latitude),
-      longitude: Number(payload.longitude),
       current_soil_moisture: Number(payload.current_soil_moisture),
       soil_ph: Number(payload.soil_ph),
       soil_temperature: Number(payload.soil_temperature),
@@ -233,6 +231,111 @@ export async function getIrrigationRecommendation(payload) {
       soil_ph: Number(payload.soil_ph),
       soil_temperature: Number(payload.soil_temperature),
     }),
+  });
+  return handleResponse(response);
+}
+
+/* ===================== Farm Management (Phase 2) ===================== */
+
+/** Get Authenticated User's Home Overview (farm, crops, harvests, analyses) */
+export async function getDashboardHome() {
+  const response = await fetch(`${API_BASE_URL}/api/dashboard/home`, {
+    method: 'GET',
+    headers: getHeaders(),
+  });
+  return handleResponse(response);
+}
+
+/** List Farms owned by the authenticated user */
+export async function getFarms() {
+  const response = await fetch(`${API_BASE_URL}/api/farms`, {
+    method: 'GET',
+    headers: getHeaders(),
+  });
+  return handleResponse(response);
+}
+
+/** Get a single Farm by ID */
+export async function getFarm(farmId) {
+  const response = await fetch(`${API_BASE_URL}/api/farms/${farmId}`, {
+    method: 'GET',
+    headers: getHeaders(),
+  });
+  return handleResponse(response);
+}
+
+/** Create a Farm */
+export async function createFarm(payload) {
+  const response = await fetch(`${API_BASE_URL}/api/farms`, {
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }),
+    body: JSON.stringify(payload),
+  });
+  return handleResponse(response);
+}
+
+/** Update a Farm */
+export async function updateFarm(farmId, payload) {
+  const response = await fetch(`${API_BASE_URL}/api/farms/${farmId}`, {
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }),
+    body: JSON.stringify(payload),
+  });
+  return handleResponse(response);
+}
+
+/** Delete a Farm (cascades its crops) */
+export async function deleteFarm(farmId) {
+  const response = await fetch(`${API_BASE_URL}/api/farms/${farmId}`, {
+    method: 'DELETE',
+    headers: getHeaders(),
+  });
+  return handleResponse(response);
+}
+
+/** List Crops in a Farm */
+export async function getFarmCrops(farmId) {
+  const response = await fetch(`${API_BASE_URL}/api/farms/${farmId}/crops`, {
+    method: 'GET',
+    headers: getHeaders(),
+  });
+  return handleResponse(response);
+}
+
+/** Get a single Crop by ID */
+export async function getCrop(cropId) {
+  const response = await fetch(`${API_BASE_URL}/api/crops/${cropId}`, {
+    method: 'GET',
+    headers: getHeaders(),
+  });
+  return handleResponse(response);
+}
+
+/** Add a Crop to a Farm */
+export async function createCrop(farmId, payload) {
+  const response = await fetch(`${API_BASE_URL}/api/farms/${farmId}/crops`, {
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }),
+    body: JSON.stringify(payload),
+  });
+  return handleResponse(response);
+}
+
+/** Update a Crop */
+export async function updateCrop(cropId, payload) {
+  const response = await fetch(`${API_BASE_URL}/api/crops/${cropId}`, {
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }),
+    body: JSON.stringify(payload),
+  });
+  return handleResponse(response);
+}
+
+/** Delete a Crop */
+export async function deleteCrop(cropId) {
+  const response = await fetch(`${API_BASE_URL}/api/crops/${cropId}`, {
+    method: 'DELETE',
+    headers: getHeaders(),
   });
   return handleResponse(response);
 }

@@ -1110,3 +1110,584 @@ body {
     align-items: flex-start;
   }
 }
+
+/* ============================================================
+   Phase 2 — App Shell, Sidebar / Bottom Navigation,
+   Farm & Crop Pages (mobile-first)
+   ============================================================ */
+
+.app-shell {
+  display: flex;
+  min-height: 100vh;
+  width: 100%;
+}
+
+.app-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-main > .container {
+  width: 100%;
+  padding-bottom: 5.5rem; /* room for mobile bottom nav */
+}
+
+/* ---------- Sidebar (desktop only) ---------- */
+.app-sidebar {
+  display: none;
+}
+
+/* ---------- Bottom Navigation (mobile first default) ---------- */
+.bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 60;
+  display: flex;
+  justify-content: space-around;
+  background: rgba(7, 25, 16, 0.95);
+  border-top: 1px solid var(--card-border);
+  backdrop-filter: blur(12px);
+  padding: 0.4rem 0.5rem calc(0.4rem + env(safe-area-inset-bottom));
+}
+
+.bottom-nav-item {
+  flex: 1;
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-family: var(--font-primary);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.45rem 0.75rem;
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 0.72rem;
+  font-weight: 600;
+  transition: all 0.2s ease;
+}
+
+.bottom-nav-item .nav-icon {
+  font-size: 1.3rem;
+  line-height: 1;
+}
+
+.bottom-nav-item.active {
+  color: #ffffff;
+  background: rgba(16, 185, 129, 0.18);
+}
+
+.bottom-nav-item.active .nav-icon {
+  filter: drop-shadow(0 0 8px var(--emerald-glow));
+}
+
+/* Desktop layout */
+@media (min-width: 900px) {
+  .bottom-nav {
+    display: none;
+  }
+
+  .app-sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    width: 240px;
+    flex-shrink: 0;
+    padding: 1.75rem 1.1rem;
+    border-right: 1px solid var(--card-border);
+    background: rgba(6, 22, 14, 0.55);
+    position: sticky;
+    top: 0;
+    height: 100vh;
+  }
+
+  .sidebar-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    cursor: pointer;
+  }
+
+  .sidebar-brand .logo-icon {
+    width: 40px;
+    height: 40px;
+    font-size: 1.35rem;
+  }
+
+  .brand-title {
+    font-weight: 800;
+    font-size: 0.98rem;
+    line-height: 1.25;
+    background: linear-gradient(90deg, #ffffff, #6ee7b7);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .sidebar-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    background: none;
+    border: 1px solid transparent;
+    color: var(--text-muted);
+    font-family: var(--font-primary);
+    font-size: 0.95rem;
+    font-weight: 600;
+    text-align: left;
+    padding: 0.7rem 0.9rem;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .nav-item:hover {
+    background: rgba(16, 185, 129, 0.1);
+    color: #ffffff;
+  }
+
+  .nav-item.active {
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.25), rgba(5, 150, 105, 0.15));
+    border-color: rgba(52, 211, 153, 0.4);
+    color: #ffffff;
+    box-shadow: var(--shadow-glow);
+  }
+
+  .nav-item .nav-icon {
+    font-size: 1.15rem;
+  }
+
+  .sidebar-footer {
+    margin-top: auto;
+    font-size: 0.72rem;
+    color: var(--text-subtle);
+    opacity: 0.7;
+    text-align: center;
+  }
+
+  .app-main > .container {
+    padding-bottom: 2rem;
+  }
+}
+
+/* ---------- Farm & Crop Pages ---------- */
+.page-container {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.page-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.page-title {
+  font-size: 1.6rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  background: linear-gradient(90deg, #ffffff, #6ee7b7);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.section-heading {
+  font-size: 1.15rem;
+  font-weight: 700;
+  margin-bottom: 0.9rem;
+}
+
+.btn-back {
+  align-self: flex-start;
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-family: var(--font-primary);
+  font-weight: 600;
+  font-size: 0.9rem;
+  cursor: pointer;
+  padding: 0.25rem 0;
+  transition: color 0.2s ease;
+}
+
+.btn-back:hover {
+  color: #ffffff;
+}
+
+.form-card {
+  max-width: 720px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.empty-state-card {
+  text-align: center;
+  padding: 2.5rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.empty-state-card.small {
+  padding: 1.75rem 1.25rem;
+}
+
+.empty-state-card p {
+  color: var(--text-muted);
+  max-width: 420px;
+  font-size: 0.92rem;
+}
+
+.empty-state-card .btn-analyze {
+  margin-top: 0.5rem;
+}
+
+/* Farm Overview card */
+.farm-overview-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.farm-name {
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.farm-location-line {
+  color: var(--text-muted);
+  font-size: 0.92rem;
+}
+
+.farm-description {
+  color: var(--text-subtle);
+  font-size: 0.88rem;
+}
+
+.farm-facts-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.75rem;
+}
+
+@media (min-width: 640px) {
+  .farm-facts-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.detail-actions {
+  margin-top: 0.5rem;
+}
+
+/* Crops grid & cards */
+.crops-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+}
+
+@media (min-width: 640px) {
+  .crops-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 1024px) {
+  .crops-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.crop-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 1.1rem;
+}
+
+.crop-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.crop-name-badge {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.28), rgba(5, 150, 105, 0.2));
+  border: 1px solid rgba(52, 211, 153, 0.4);
+  color: #d1fae5;
+  font-weight: 700;
+  font-size: 0.88rem;
+  padding: 0.32rem 0.8rem;
+  border-radius: 999px;
+}
+
+.crop-name-badge.small {
+  font-size: 0.78rem;
+  padding: 0.2rem 0.65rem;
+}
+
+.crop-meta-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  flex: 1;
+}
+
+.crop-meta-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.85rem;
+  border-bottom: 1px dashed rgba(52, 211, 153, 0.15);
+  padding-bottom: 0.35rem;
+}
+
+.crop-meta-row dt {
+  color: var(--text-subtle);
+  font-weight: 600;
+}
+
+.crop-meta-row dd {
+  color: #ffffff;
+  font-weight: 600;
+  text-align: right;
+}
+
+.crop-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.crop-card-actions .btn-analyze {
+  margin-left: auto;
+}
+
+.btn-analyze.btn-sm {
+  padding: 0.45rem 1rem;
+  font-size: 0.82rem;
+}
+
+/* Health pills */
+.health-pill {
+  padding: 0.28rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.health-pill.health-healthy {
+  background: rgba(16, 185, 129, 0.22);
+  color: #a7f3d0;
+  border: 1px solid rgba(16, 185, 129, 0.45);
+}
+
+.health-pill.health-attention {
+  background: rgba(245, 158, 11, 0.22);
+  color: #fde047;
+  border: 1px solid rgba(245, 158, 11, 0.45);
+}
+
+.health-pill.health-critical {
+  background: rgba(239, 68, 68, 0.22);
+  color: #fca5a5;
+  border: 1px solid rgba(239, 68, 68, 0.45);
+}
+
+.health-pill.health-unknown {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-muted);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+/* Dashboard Farm Home Card */
+.farm-home-card {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  margin-bottom: 1.25rem;
+}
+
+.farm-home-top {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+}
+
+@media (min-width: 700px) {
+  .farm-home-top {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: flex-start;
+  }
+}
+
+.greeting-title {
+  font-size: 1.3rem;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.greeting-subtitle {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+  font-weight: 700;
+  margin-top: 0.35rem;
+}
+
+.farm-home-name {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #d1fae5;
+  margin-top: 0.15rem;
+}
+
+.farm-home-location {
+  font-size: 0.82rem;
+  color: var(--text-subtle);
+}
+
+.farm-home-empty-line {
+  font-size: 0.88rem;
+  color: var(--text-muted);
+}
+
+.farm-home-stats {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.home-stat {
+  flex: 1;
+  min-width: 110px;
+  background: rgba(5, 25, 16, 0.65);
+  border: 1px solid rgba(52, 211, 153, 0.25);
+  border-radius: 12px;
+  padding: 0.8rem 1rem;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+}
+
+.home-stat-value {
+  font-size: 1.55rem;
+  font-weight: 800;
+  color: #ffffff;
+  line-height: 1.15;
+}
+
+.home-stat-label {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.recent-crops-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.recent-crop-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.recent-crop-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  background: rgba(5, 25, 16, 0.5);
+  border: 1px solid rgba(52, 211, 153, 0.16);
+  border-radius: 10px;
+  padding: 0.5rem 0.8rem;
+  cursor: pointer;
+  font-family: var(--font-primary);
+  transition: border-color 0.2s ease;
+}
+
+.recent-crop-btn:hover {
+  border-color: var(--card-hover-border);
+}
+
+.recent-crop-status {
+  margin-left: auto;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.health-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.health-dot.dot-healthy {
+  background: #10b981;
+  box-shadow: 0 0 8px rgba(16, 185, 129, 0.8);
+}
+
+.health-dot.dot-attention {
+  background: #f59e0b;
+  box-shadow: 0 0 8px rgba(245, 158, 11, 0.8);
+}
+
+.health-dot.dot-critical {
+  background: #ef4444;
+  box-shadow: 0 0 8px rgba(239, 68, 68, 0.8);
+}
+
+.health-dot.dot-unknown {
+  background: #64748b;
+}
+
+.home-actions {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.home-actions .btn-analyze,
+.home-actions .btn-secondary {
+  flex: 1;
+  min-width: 140px;
+}
+
+.btn-secondary.danger {
+  background: rgba(239, 68, 68, 0.15);
+  border-color: rgba(239, 68, 68, 0.4);
+  color: #fca5a5;
+}
+
+.history-location {
+  font-size: 0.95rem;
+}

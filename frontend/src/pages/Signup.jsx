@@ -62,9 +62,10 @@ export function Signup({ onSignupSuccess, onSwitchToLogin }) {
     <div className="auth-container">
       <div className="card auth-card">
         <div className="auth-header">
-          <div className="logo-icon large">🌾</div>
-          <h2 className="auth-title">Create Farmer Account</h2>
-          <p className="auth-subtitle">Register to receive real-weather field analyses and irrigation records.</p>
+          <div className="logo-icon large" style={{ background: 'linear-gradient(135deg, #10b981, #059669)', color: '#fff' }}>🌾</div>
+          <h2 className="auth-title">Smart Agriculture AI</h2>
+          <h3 style={{ color: '#fff', fontSize: '1.25rem', marginBottom: '0.35rem', fontWeight: 600 }}>Create Farmer Account</h3>
+          <p className="auth-subtitle">Register to manage your farm, get AI diagnoses, and receive personalized advice.</p>
         </div>
 
         {error && (

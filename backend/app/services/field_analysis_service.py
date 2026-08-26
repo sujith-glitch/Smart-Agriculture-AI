@@ -30,16 +30,21 @@ class FieldAnalysisService:
         """
         Combines live weather data with user-provided soil information
         and calculates explainable irrigation recommendations.
+        Location is now a human-readable text field; lat/lon are internal only.
         """
         crop_type = str(payload.get("crop_type", "Tomato")).strip()
-        latitude = float(payload.get("latitude"))
-        longitude = float(payload.get("longitude"))
+        location_text = payload.get("location_text") or "India"
         current_sm = float(payload.get("current_soil_moisture"))
         soil_ph = float(payload.get("soil_ph"))
         soil_temp = float(payload.get("soil_temperature"))
 
-        # 1. Fetch Real Weather Data
-        weather_data = WeatherService.get_current_weather(latitude, longitude)
+        # Internal default coordinates for weather (Salem, Tamil Nadu)
+        # These are NOT exposed to the farmer UI
+        internal_lat = float(payload.get("_internal_lat", 11.6643))
+        internal_lon = float(payload.get("_internal_lon", 78.1460))
+
+        # 1. Fetch Real Weather Data using internal coordinates
+        weather_data = WeatherService.get_current_weather(internal_lat, internal_lon)
         
         temperature = weather_data["temperature"]
         humidity = weather_data["humidity"]
@@ -76,8 +81,7 @@ class FieldAnalysisService:
 
         return {
             "location": {
-                "latitude": latitude,
-                "longitude": longitude
+                "location_text": location_text
             },
             "weather": {
                 "temperature": temperature,

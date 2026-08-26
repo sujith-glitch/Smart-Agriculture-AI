@@ -5,6 +5,8 @@ import { resendVerificationEmail } from '../services/api';
 export function Login({ onLogin, onSwitchToSignup, onSwitchToForgotPassword }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [rememberMe, setRememberMe] = useState(false);
   const [error, setError] = useState('');
   const [isUnverified, setIsUnverified] = useState(false);
   const [resendStatus, setResendStatus] = useState('');
@@ -57,9 +59,10 @@ export function Login({ onLogin, onSwitchToSignup, onSwitchToForgotPassword }) {
     <div className="auth-container">
       <div className="card auth-card">
         <div className="auth-header">
-          <div className="logo-icon large">🌱</div>
-          <h2 className="auth-title">Farmer Login</h2>
-          <p className="auth-subtitle">Sign in to access your AI Field Analysis & persistent dashboard.</p>
+          <div className="logo-icon large" style={{ background: 'linear-gradient(135deg, #10b981, #059669)', color: '#fff' }}>🌱</div>
+          <h2 className="auth-title">Smart Agriculture AI</h2>
+          <h3 style={{ color: '#fff', fontSize: '1.25rem', marginBottom: '0.35rem', fontWeight: 600 }}>Farmer Login</h3>
+          <p className="auth-subtitle">Sign in to access your AI Farm Assistant.</p>
         </div>
 
         {error && (
@@ -112,23 +115,51 @@ export function Login({ onLogin, onSwitchToSignup, onSwitchToForgotPassword }) {
             <label htmlFor="password" className="form-label">
               Password
             </label>
-            <input
-              type="password"
-              id="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Enter your password"
-              className="form-input"
-              disabled={isLoading}
-              required
-            />
+            <div style={{ position: 'relative' }}>
+              <input
+                type={showPassword ? 'text' : 'password'}
+                id="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Enter your password"
+                className="form-input"
+                disabled={isLoading}
+                required
+                style={{ paddingRight: '2.5rem' }}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                style={{
+                  position: 'absolute',
+                  right: '0.75rem',
+                  top: '50%',
+                  transform: 'translateY(-50%)',
+                  background: 'none',
+                  border: 'none',
+                  color: '#99f6e4',
+                  cursor: 'pointer',
+                  fontSize: '1rem'
+                }}
+              >
+                {showPassword ? '🙈' : '👁️'}
+              </button>
+            </div>
           </div>
 
-          <div className="form-group" style={{ textAlign: 'right', marginTop: '-0.25rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '-0.25rem' }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.85rem', color: '#99f6e4', cursor: 'pointer' }}>
+              <input
+                type="checkbox"
+                checked={rememberMe}
+                onChange={(e) => setRememberMe(e.target.checked)}
+                disabled={isLoading}
+              />
+              Remember me
+            </label>
             <button
               type="button"
               className="btn-link"
-              style={{ marginLeft: 0 }}
               onClick={onSwitchToForgotPassword}
             >
               Forgot Password?

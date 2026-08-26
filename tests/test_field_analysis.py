@@ -99,8 +99,6 @@ def test_post_field_analysis_endpoint_success():
     headers = get_auth_headers()
     payload = {
         "crop_type": "Tomato",
-        "latitude": 11.6643,
-        "longitude": 78.1460,
         "current_soil_moisture": 35.0,
         "soil_ph": 6.5,
         "soil_temperature": 30.0
@@ -114,8 +112,9 @@ def test_post_field_analysis_endpoint_success():
         # Check main keys
         assert "history_id" in data
         assert "location" in data
-        assert data["location"]["latitude"] == 11.6643
-        assert data["location"]["longitude"] == 78.1460
+        # Phase 2A: farmer-facing coordinates are removed entirely.
+        assert "latitude" not in data["location"]
+        assert "longitude" not in data["location"]
 
         assert "weather" in data
         assert data["weather"]["temperature"] == 31.5
@@ -135,8 +134,6 @@ def test_field_analysis_validation_invalid_crop():
     headers = get_auth_headers()
     payload = {
         "crop_type": "Banana",
-        "latitude": 11.6643,
-        "longitude": 78.1460,
         "current_soil_moisture": 35.0,
         "soil_ph": 6.5,
         "soil_temperature": 30.0
@@ -145,8 +142,8 @@ def test_field_analysis_validation_invalid_crop():
     assert response.status_code == 422
 
 
-def test_field_analysis_validation_invalid_coords():
-    """Verify POST /api/ai/field-analysis returns 422 for out-of-range coordinates."""
+def test_field_analysis_ignores_legacy_coordinates():
+    """Phase 2A: legacy latitude/longitude payloads are accepted-but-ignored (no 422, no coordinates echoed)."""
     headers = get_auth_headers()
     payload = {
         "crop_type": "Tomato",
@@ -156,8 +153,13 @@ def test_field_analysis_validation_invalid_coords():
         "soil_ph": 6.5,
         "soil_temperature": 30.0
     }
-    response = client.post("/api/ai/field-analysis", json=payload, headers=headers)
-    assert response.status_code == 422
+
+    with patch.object(WeatherService, 'get_current_weather', return_value=MOCK_WEATHER_DATA):
+        response = client.post("/api/ai/field-analysis", json=payload, headers=headers)
+        assert response.status_code == 200
+        data = response.json()
+        assert "latitude" not in data.get("location", {})
+        assert "longitude" not in data.get("location", {})
 
 
 def test_field_analysis_validation_invalid_soil_moisture():
@@ -165,8 +167,6 @@ def test_field_analysis_validation_invalid_soil_moisture():
     headers = get_auth_headers()
     payload = {
         "crop_type": "Tomato",
-        "latitude": 11.6643,
-        "longitude": 78.1460,
         "current_soil_moisture": 150.0,
         "soil_ph": 6.5,
         "soil_temperature": 30.0

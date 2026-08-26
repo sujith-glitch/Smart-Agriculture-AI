@@ -19,8 +19,9 @@ router = APIRouter(prefix="/api/history", tags=["Field Analysis History"])
 # --- Request & Response Models ---
 
 class LocationInput(BaseModel):
-    latitude: float
-    longitude: float
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
+    location_text: Optional[str] = None
 
 class WeatherInput(BaseModel):
     temperature: float
@@ -41,7 +42,7 @@ class AnalysisDetails(BaseModel):
 
 class CreateHistoryRequest(BaseModel):
     crop_type: str = Field(..., description="Crop species name")
-    location: LocationInput
+    location: Optional[LocationInput] = None
     weather: WeatherInput
     soil: SoilInput
     analysis: AnalysisDetails
@@ -50,7 +51,7 @@ class HistoryItemResponse(BaseModel):
     id: int
     user_id: int
     crop_type: str
-    location: LocationInput
+    location: Optional[LocationInput] = None
     weather: WeatherInput
     soil: SoilInput
     analysis: AnalysisDetails
@@ -74,11 +75,12 @@ def save_field_analysis(
     """
     factors_json = json.dumps(payload.analysis.factors)
 
+    loc = payload.location or LocationInput()
     history_record = FieldAnalysisHistory(
         user_id=current_user.id,  # Server-side user binding
         crop_type=payload.crop_type,
-        latitude=payload.location.latitude,
-        longitude=payload.location.longitude,
+        latitude=loc.latitude,
+        longitude=loc.longitude,
         current_soil_moisture=payload.soil.current_soil_moisture,
         soil_ph=payload.soil.soil_ph,
         soil_temperature=payload.soil.soil_temperature,

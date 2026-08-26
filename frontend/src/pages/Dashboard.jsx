@@ -3,6 +3,7 @@ import PropTypes from 'prop-types';
 import HealthBadge from '../components/HealthStatus';
 import UserProfile from '../components/UserProfile';
 import DashboardSummary from '../components/DashboardSummary';
+import FarmHomeCard from '../components/FarmHomeCard';
 import RealWeatherForm from '../components/RealWeatherForm';
 import FieldAnalysisResultCard from '../components/FieldAnalysisResultCard';
 import FieldInputForm from '../components/FieldInputForm';
@@ -14,11 +15,12 @@ import {
   getFieldAnalysis,
   getIrrigationRecommendation,
   getDashboardSummary,
+  getDashboardHome,
   getAnalysisHistory,
   deleteAnalysis,
 } from '../services/api';
 
-export function Dashboard({ user, onLogout }) {
+export function Dashboard({ user, onLogout, onNavigate }) {
   const [isBackendOnline, setIsBackendOnline] = useState(false);
   const [isHealthLoading, setIsHealthLoading] = useState(true);
 
@@ -28,6 +30,10 @@ export function Dashboard({ user, onLogout }) {
   // Summary state
   const [summaryData, setSummaryData] = useState(null);
   const [isSummaryLoading, setIsSummaryLoading] = useState(true);
+
+  // Farm/Crop home overview state (Phase 2)
+  const [homeData, setHomeData] = useState(null);
+  const [isHomeLoading, setIsHomeLoading] = useState(true);
 
   // History state
   const [historyData, setHistoryData] = useState([]);
@@ -56,16 +62,22 @@ export function Dashboard({ user, onLogout }) {
     }
   }, []);
 
-  // Fetch summary and history
+  // Fetch summary, farm/crop overview and history
   const fetchDashboardData = useCallback(async () => {
     setIsSummaryLoading(true);
+    setIsHomeLoading(true);
     setIsHistoryLoading(true);
     try {
-      const [sum, hist] = await Promise.all([
+      const [sum, home, hist] = await Promise.all([
         getDashboardSummary(),
+        getDashboardHome().catch((err) => {
+          console.warn('Farm overview unavailable:', err.message);
+          return null;
+        }),
         getAnalysisHistory(50, 0),
       ]);
       setSummaryData(sum);
+      setHomeData(home);
       setHistoryData(hist);
     } catch (err) {
       console.error('Error loading dashboard data:', err);
@@ -74,6 +86,7 @@ export function Dashboard({ user, onLogout }) {
       }
     } finally {
       setIsSummaryLoading(false);
+      setIsHomeLoading(false);
       setIsHistoryLoading(false);
     }
   }, [onLogout]);
@@ -137,6 +150,19 @@ export function Dashboard({ user, onLogout }) {
     }
   };
 
+  // FarmHomeCard navigation: "Ask AI" jumps to the AI analysis section;
+  // everything else routes through the app shell navigator.
+  const handleHomeNavigate = useCallback((view, params = {}) => {
+    if (view === 'dashboard' && params.askAi) {
+      setActiveTab('field_analysis');
+      requestAnimationFrame(() => {
+        document.getElementById('analysis-section')?.scrollIntoView({ behavior: 'smooth' });
+      });
+      return;
+    }
+    if (onNavigate) onNavigate(view, params);
+  }, [onNavigate]);
+
   return (
     <div className="container">
       {/* HEADER */}
@@ -159,6 +185,9 @@ export function Dashboard({ user, onLogout }) {
         <p className="hero-subtitle">
           Welcome back, <strong>{user?.full_name || user?.email}</strong>. View live weather field analytics, persistent history, and explainable irrigation decision support.
         </p>
+
+        {/* Farm & Crop Overview (Phase 2) */}
+        <FarmHomeCard home={homeData} isLoading={isHomeLoading} onNavigate={handleHomeNavigate} />
 
         {/* Dashboard Summary Statistics */}
         <DashboardSummary summary={summaryData} isLoading={isSummaryLoading} />
@@ -183,7 +212,7 @@ export function Dashboard({ user, onLogout }) {
       </section>
 
       {/* MAIN ANALYSIS SECTION GRID */}
-      <main className="dashboard-grid">
+      <main className="dashboard-grid" id="analysis-section">
         {activeTab === 'field_analysis' ? (
           <>
             <RealWeatherForm onSubmit={handleRealWeatherAnalysis} isLoading={isFieldAnalyzing} />
@@ -228,6 +257,7 @@ export function Dashboard({ user, onLogout }) {
 Dashboard.propTypes = {
   user: PropTypes.object.isRequired,
   onLogout: PropTypes.func.isRequired,
+  onNavigate: PropTypes.func,
 };
 
 export default Dashboard;

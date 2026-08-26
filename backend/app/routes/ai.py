@@ -83,11 +83,10 @@ class IrrigationRecommendationResponse(BaseModel):
 # --- Phase 8/10 Field Analysis Models ---
 class FieldAnalysisRequest(BaseModel):
     crop_type: str = Field(..., description="Crop type name. Supported crops: Rice, Tomato, Maize, Cotton, Wheat")
-    latitude: float = Field(..., ge=-90.0, le=90.0, description="Latitude coordinate (-90 to 90)")
-    longitude: float = Field(..., ge=-180.0, le=180.0, description="Longitude coordinate (-180 to 180)")
     current_soil_moisture: float = Field(..., ge=0.0, le=100.0, description="Current soil moisture percentage (0-100)")
     soil_ph: float = Field(..., ge=0.0, le=14.0, description="Soil pH level (0-14)")
     soil_temperature: float = Field(..., ge=-50.0, le=70.0, description="Soil temperature in Celsius")
+    location_text: Optional[str] = Field(None, description="Human-readable farm location (e.g., 'Coimbatore, Tamil Nadu')")
 
     @field_validator("crop_type")
     @classmethod
@@ -105,8 +104,7 @@ class FieldAnalysisRequest(BaseModel):
 
 
 class LocationResponse(BaseModel):
-    latitude: float
-    longitude: float
+    location_text: Optional[str] = None
 
 class WeatherResponse(BaseModel):
     temperature: float
@@ -181,8 +179,8 @@ def analyze_field(
         history_record = FieldAnalysisHistory(
             user_id=current_user.id,
             crop_type=payload["crop_type"],
-            latitude=payload["latitude"],
-            longitude=payload["longitude"],
+            latitude=None,  # No longer collected from farmer
+            longitude=None,  # No longer collected from farmer
             current_soil_moisture=payload["current_soil_moisture"],
             soil_ph=payload["soil_ph"],
             soil_temperature=payload["soil_temperature"],

@@ -9,6 +9,7 @@ from backend.app.routes.weather import router as weather_router
 from backend.app.routes.auth import router as auth_router
 from backend.app.routes.history import router as history_router
 from backend.app.routes.dashboard import router as dashboard_router
+from backend.app.routes.farms import router as farms_router
 
 # Safely migrate SQLite schema for existing database files
 sync_database_schema()
@@ -56,6 +57,7 @@ app.include_router(weather_router)
 app.include_router(auth_router)
 app.include_router(history_router)
 app.include_router(dashboard_router)
+app.include_router(farms_router)
 
 @app.get("/")
 def read_root():

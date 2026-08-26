@@ -39,8 +39,8 @@ class FieldAnalysisHistory(Base):
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, ForeignKey("users.id"), index=True, nullable=False)
     crop_type = Column(String(100), nullable=False)
-    latitude = Column(Float, nullable=False)
-    longitude = Column(Float, nullable=False)
+    latitude = Column(Float, nullable=True) # Made nullable as per Phase 2 requirements
+    longitude = Column(Float, nullable=True) # Made nullable as per Phase 2 requirements
     current_soil_moisture = Column(Float, nullable=False)
     soil_ph = Column(Float, nullable=False)
     soil_temperature = Column(Float, nullable=False)
@@ -72,10 +72,7 @@ class FieldAnalysisHistory(Base):
             "id": self.id,
             "user_id": self.user_id,
             "crop_type": self.crop_type,
-            "location": {
-                "latitude": self.latitude,
-                "longitude": self.longitude
-            },
+            "location": {},
             "weather": {
                 "temperature": self.weather_temperature,
                 "humidity": self.weather_humidity,
@@ -95,3 +92,42 @@ class FieldAnalysisHistory(Base):
             },
             "created_at": self.created_at.isoformat() if isinstance(self.created_at, datetime) else str(self.created_at)
         }
+
+
+class Farm(Base):
+    __tablename__ = "farms"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), index=True, nullable=False)
+    name = Column(String(255), nullable=False)
+    location = Column(String(255), nullable=True)
+    district = Column(String(255), nullable=True)
+    state = Column(String(255), nullable=True)
+    country = Column(String(255), nullable=True)
+    size = Column(Float, nullable=True)
+    soil_type = Column(String(100), nullable=True)
+    farming_method = Column(String(100), nullable=True)
+    description = Column(Text, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
+
+    user = relationship("User", backref="farms")
+    crops = relationship("Crop", back_populates="farm", cascade="all, delete-orphan")
+
+
+class Crop(Base):
+    __tablename__ = "crops"
+
+    id = Column(Integer, primary_key=True, index=True)
+    farm_id = Column(Integer, ForeignKey("farms.id"), index=True, nullable=False)
+    name = Column(String(255), nullable=False)
+    variety = Column(String(255), nullable=True)
+    planting_date = Column(DateTime, nullable=True)
+    expected_harvest_date = Column(DateTime, nullable=True)
+    growth_stage = Column(String(100), nullable=True)
+    health_status = Column(String(100), nullable=True)
+    notes = Column(Text, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
+
+    farm = relationship("Farm", back_populates="crops")

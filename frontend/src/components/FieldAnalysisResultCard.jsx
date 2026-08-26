@@ -26,7 +26,7 @@ export function FieldAnalysisResultCard({ result, error, isLoading }) {
         <div className="error-box">
           <p className="error-message">{error}</p>
           <span className="error-hint">
-            Ensure backend server is active and coordinates are within valid range (-90..90, -180..180).
+            Ensure the backend server is active and your soil readings are within valid ranges.
           </span>
         </div>
       </div>
@@ -45,7 +45,7 @@ export function FieldAnalysisResultCard({ result, error, isLoading }) {
           <div className="empty-icon">🌐</div>
           <h4>Ready for Real-Time Weather Field Analysis</h4>
           <p>
-            Enter your field location coordinates and soil measurements on the left panel and click{' '}
+            Enter your crop type and soil measurements on the left panel and click{' '}
             <strong>Analyze Field</strong> to fetch real-time weather and explainable irrigation advice.
           </p>
         </div>
@@ -94,15 +94,19 @@ export function FieldAnalysisResultCard({ result, error, isLoading }) {
 
   const statusConfig = getStatusConfig(status);
 
+  const locationLabel = location?.location_text?.trim();
+
   return (
     <div className={`card result-card ${statusConfig.themeClass}`}>
       <div className="card-header">
         <h3 className="card-title">
           <span className="title-icon">🛰️</span> AI Field Analysis
         </h3>
-        <span className="crop-badge">
-          📍 ({location?.latitude?.toFixed(2)}, {location?.longitude?.toFixed(2)})
-        </span>
+        {locationLabel ? (
+          <span className="crop-badge">📍 {locationLabel}</span>
+        ) : (
+          <span className="crop-badge">📡 Live Weather Data</span>
+        )}
       </div>
 
       <div className="results-grid">
@@ -206,8 +210,7 @@ export function FieldAnalysisResultCard({ result, error, isLoading }) {
 FieldAnalysisResultCard.propTypes = {
   result: PropTypes.shape({
     location: PropTypes.shape({
-      latitude: PropTypes.number,
-      longitude: PropTypes.number,
+      location_text: PropTypes.string,
     }),
     weather: PropTypes.shape({
       temperature: PropTypes.number,
