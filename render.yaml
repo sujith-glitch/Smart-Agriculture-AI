@@ -34,6 +34,12 @@ services:
       - key: SMTP_PASSWORD
         sync: false
 
+      # --- Google OAuth ("Continue with Google" login) ---
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+
       # --- Non-secret configuration ---
       - key: SMTP_HOST
         value: smtp.gmail.com
@@ -43,6 +49,9 @@ services:
         sync: false
       - key: FRONTEND_URL
         sync: false
+      # Exact Google OAuth callback URL (must match Google Cloud Console):
+      - key: GOOGLE_REDIRECT_URI
+        value: https://smart-agriculture-api.onrender.com/api/auth/google/callback
 
 databases:
   - name: smart-agriculture-db

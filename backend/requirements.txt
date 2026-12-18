@@ -1,12 +1,11 @@
+# Production runtime dependencies for the Smart Agriculture AI backend.
+# (Dev/test-only tools like pytest live in requirements-dev.txt)
 fastapi>=0.110.0
 uvicorn>=0.28.0
 pandas>=2.2.0
 numpy>=1.26.0
 scikit-learn>=1.4.0
 pydantic>=2.6.0
-matplotlib>=3.8.0
-jupyter>=1.0.0
-pytest>=8.0.0
 sqlalchemy>=2.0.0
 psycopg2-binary>=2.9.9
 pyjwt>=2.8.0
