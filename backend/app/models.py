@@ -16,7 +16,11 @@ class User(Base):
     full_name = Column(String(255), nullable=False)
     hashed_password = Column(String(255), nullable=False)
     is_verified = Column(Boolean, default=False, nullable=False)
-    
+
+    # Google OAuth account linking (google_sub = Google's stable account id)
+    google_sub = Column(String(255), unique=True, nullable=True, index=True)
+    auth_provider = Column(String(50), default="email", nullable=False)
+
     # Token verification fields
     verification_token_hash = Column(String(255), nullable=True)
     verification_token_expires_at = Column(DateTime, nullable=True)
@@ -26,7 +30,7 @@ class User(Base):
     reset_token_hash = Column(String(255), nullable=True)
     reset_token_expires_at = Column(DateTime, nullable=True)
     reset_sent_at = Column(DateTime, nullable=True)
-    
+
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
 
     # Relationship to history records
