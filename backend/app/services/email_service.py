@@ -26,6 +26,18 @@ logger = logging.getLogger(__name__)
 
 class EmailService:
     @classmethod
+    def is_smtp_configured(cls) -> bool:
+        """
+        True when real SMTP credentials (username + password) are present.
+        When False, the platform runs in OFFLINE email mode: verification
+        links are only written to the server logs and new accounts are
+        auto-verified so farmers are never locked out.
+        """
+        username = os.getenv("SMTP_USERNAME", "").strip()
+        password = os.getenv("SMTP_PASSWORD", "").strip()
+        return bool(username and password)
+
+    @classmethod
     def get_config(cls) -> Dict[str, str]:
         """
         Dynamically fetches current SMTP configuration from environment variables.
