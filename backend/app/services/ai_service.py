@@ -2,6 +2,7 @@
 AI Service layer connecting Phase 3 Soil Moisture ML Model and Phase 4 Recommendation Engine.
 """
 
+import base64
 import os
 import sys
 import logging
@@ -18,18 +19,41 @@ from ml.irrigation_recommendation import get_irrigation_recommendation
 logger = logging.getLogger(__name__)
 
 MODEL_PATH = os.path.join(WORKSPACE_ROOT, "ml", "models", "soil_moisture_model.joblib")
+# Base64 twin of the model (checked into Git because Git cannot store binaries
+# through the GitHub contents API); decoded on first use when the .joblib is absent.
+MODEL_B64_PATH = os.path.join(WORKSPACE_ROOT, "ml", "models", "soil_moisture_model.joblib.b64")
 CROP_REF_PATH = os.path.join(WORKSPACE_ROOT, "data", "sample", "crop_reference_data.csv")
 
 class AIService:
     _model = None
 
     @classmethod
+    def _materialize_model_from_b64(cls) -> bool:
+        """Recreates the .joblib binary from its base64 twin (Git-safe copy)."""
+        try:
+            if not os.path.exists(MODEL_B64_PATH):
+                return False
+            with open(MODEL_B64_PATH, "r", encoding="utf-8") as fh:
+                encoded = fh.read().strip()
+            decoded = base64.b64decode(encoded)
+            os.makedirs(os.path.dirname(MODEL_PATH), exist_ok=True)
+            with open(MODEL_PATH, "wb") as fh:
+                fh.write(decoded)
+            logger.info("ML model materialized from base64 twin.")
+            return True
+        except Exception as e:
+            logger.error(f"Failed to materialize ML model from base64 twin: {e}")
+            return False
+
+    @classmethod
     def get_model(cls):
         """Loads and caches the Phase 3 ML Model once."""
         if cls._model is None:
             if not os.path.exists(MODEL_PATH):
-                logger.error("ML model file missing at expected path.")
-                raise FileNotFoundError("Soil moisture ML model file is not available.")
+                # Git-only deployments ship the base64 twin instead of the binary
+                if not cls._materialize_model_from_b64():
+                    logger.error("ML model file missing at expected path.")
+                    raise FileNotFoundError("Soil moisture ML model file is not available.")
             try:
                 cls._model = joblib.load(MODEL_PATH)
                 logger.info("Successfully loaded ML model into AIService.")

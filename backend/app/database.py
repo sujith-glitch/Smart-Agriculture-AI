@@ -135,6 +135,12 @@ def sync_database_schema():
                 if "reset_sent_at" not in columns:
                     conn.execute(text("ALTER TABLE users ADD COLUMN reset_sent_at DATETIME"))
                     logger.info("Migrated SQLite table 'users': Added 'reset_sent_at'.")
+                if "google_sub" not in columns:
+                    conn.execute(text("ALTER TABLE users ADD COLUMN google_sub VARCHAR(255)"))
+                    logger.info("Migrated SQLite table 'users': Added 'google_sub'.")
+                if "auth_provider" not in columns:
+                    conn.execute(text("ALTER TABLE users ADD COLUMN auth_provider VARCHAR(50) DEFAULT 'email'"))
+                    logger.info("Migrated SQLite table 'users': Added 'auth_provider'.")
 
             # --- field_analysis_history table migration (SQLite batch-alter) ---
             _migrate_sqlite_field_analysis(conn)
@@ -261,4 +267,3 @@ def _migrate_sqlite_field_analysis(conn) -> None:
         f"Migrated SQLite table 'field_analysis_history': {copied} existing "
         "rows preserved; latitude/longitude are now nullable."
     )
-
