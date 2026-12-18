@@ -1,12 +1,17 @@
 """
-FastAPI Router for Farmer Authentication, Email Verification & Profile Management.
+FastAPI Router for Farmer Authentication, Email Verification, Google OAuth
+& Profile Management.
 """
 
 import hashlib
+import logging
+import os
 import secrets
+import urllib.parse
 from datetime import datetime, timedelta
 from typing import Optional
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy.orm import Session
 
@@ -14,6 +19,9 @@ from backend.app.database import get_db
 from backend.app.models import User
 from backend.app.services.auth_service import AuthService, get_current_user
 from backend.app.services.email_service import EmailService
+from backend.app.services.google_service import GoogleService, GoogleServiceError
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/auth", tags=["Farmer Authentication"])
 
@@ -30,6 +38,10 @@ FORGOT_PASSWORD_GENERIC_MESSAGE = (
 class SignupRequest(BaseModel):
     email: EmailStr = Field(..., description="Valid farmer email address")
     full_name: str = Field(..., min_length=2, description="Farmer full name")
+    password: Optional[str] = Field(
+        None, min_length=6,
+        description="Account password chosen at signup (optional; if omitted a temporary one is issued)"
+    )
 
 class LoginRequest(BaseModel):
     email: EmailStr = Field(..., description="Farmer email address")
@@ -51,13 +63,18 @@ class SignupResponse(BaseModel):
     message: str
     email: str
     is_verified: bool = False
+    auto_verified: bool = False
+    verification_email_sent: bool = True
 
 class ResendVerificationRequest(BaseModel):
     email: EmailStr = Field(..., description="Registered farmer email address")
 
 class VerifyAndSetPasswordRequest(BaseModel):
     token: str = Field(..., description="Cryptographic verification token")
-    password: str = Field(..., min_length=6, description="New account password (minimum 6 characters)")
+    password: Optional[str] = Field(
+        None, min_length=6,
+        description="New account password (optional when a password was already chosen at signup)"
+    )
 
 class ForgotPasswordRequest(BaseModel):
     email: EmailStr = Field(..., description="Registered farmer email address")
@@ -75,7 +92,7 @@ class ResetPasswordRequest(BaseModel):
 )
 def signup(request_data: SignupRequest, db: Session = Depends(get_db)):
     email_clean = request_data.email.strip().lower()
-    
+
     existing_user = db.query(User).filter(User.email == email_clean).first()
     if existing_user:
         raise HTTPException(
@@ -83,21 +100,38 @@ def signup(request_data: SignupRequest, db: Session = Depends(get_db)):
             detail="An account with this email address already exists."
         )
 
-    # Temporary random password until the user verifies their email and sets a real one
-    temp_random_pw = secrets.token_urlsafe(16)
-    hashed_pw = AuthService.hash_password(temp_random_pw)
-    
-    # Generate cryptographic verification token and hash
-    raw_token = secrets.token_urlsafe(32)
-    token_hash = hashlib.sha256(raw_token.encode('utf-8')).hexdigest()
-    expires_at = datetime.utcnow() + timedelta(minutes=TOKEN_EXPIRY_MINUTES)
+    # Password: use the one chosen at signup; fall back to a temporary random
+    # one for the legacy no-password flow (password then gets set on verify).
+    if request_data.password:
+        hashed_pw = AuthService.hash_password(request_data.password)
+    else:
+        temp_random_pw = secrets.token_urlsafe(16)
+        hashed_pw = AuthService.hash_password(temp_random_pw)
+
+    # Email delivery mode: when SMTP credentials are NOT configured the
+    # verification link can never reach the farmer's inbox, so the account is
+    # auto-verified instead of being permanently locked out.
+    smtp_configured = EmailService.is_smtp_configured()
     now = datetime.utcnow()
+
+    if smtp_configured:
+        # Generate cryptographic verification token and hash
+        raw_token = secrets.token_urlsafe(32)
+        token_hash = hashlib.sha256(raw_token.encode('utf-8')).hexdigest()
+        expires_at = datetime.utcnow() + timedelta(minutes=TOKEN_EXPIRY_MINUTES)
+        is_verified = False
+    else:
+        # OFFLINE MODE: auto-verify so the farmer can log in immediately.
+        raw_token = None
+        token_hash = None
+        expires_at = None
+        is_verified = True
 
     new_user = User(
         email=email_clean,
         full_name=request_data.full_name.strip(),
         hashed_password=hashed_pw,
-        is_verified=False,
+        is_verified=is_verified,
         verification_token_hash=token_hash,
         verification_token_expires_at=expires_at,
         verification_sent_at=now,
@@ -108,13 +142,24 @@ def signup(request_data: SignupRequest, db: Session = Depends(get_db)):
     db.commit()
     db.refresh(new_user)
 
-    # Trigger HTML verification email
-    EmailService.send_verification_email(new_user.email, new_user.full_name, raw_token)
+    # Trigger HTML verification email (only in online SMTP mode)
+    if smtp_configured and raw_token:
+        EmailService.send_verification_email(new_user.email, new_user.full_name, raw_token)
+
+    if smtp_configured:
+        message = ("Account registered successfully. Please check your email inbox "
+                   "for the verification link.")
+    else:
+        message = ("Account registered successfully. Email delivery is not configured "
+                   "on this server, so your account was verified automatically — you "
+                   "can log in right away.")
 
     return {
-        "message": "Account registered successfully. Please check your email inbox for the verification link.",
+        "message": message,
         "email": new_user.email,
-        "is_verified": False
+        "is_verified": new_user.is_verified,
+        "auto_verified": not smtp_configured,
+        "verification_email_sent": smtp_configured
     }
 
 
@@ -194,8 +239,10 @@ def verify_email(
             detail="Verification link has expired. Please request a new verification email."
         )
 
-    # Hash and save the new password
-    user.hashed_password = AuthService.hash_password(request_data.password)
+    # Hash and save the new password (only if one is provided; the modern
+    # signup flow already collects the password up front)
+    if request_data.password:
+        user.hashed_password = AuthService.hash_password(request_data.password)
     
     # Mark user verified and invalidate token
     user.is_verified = True
@@ -367,3 +414,150 @@ def get_me(current_user: User = Depends(get_current_user)):
         "is_verified": current_user.is_verified,
         "created_at": current_user.created_at.isoformat() if isinstance(current_user.created_at, datetime) else str(current_user.created_at)
     }
+
+
+# ============================================================
+# GOOGLE OAUTH 2.0 — "Continue with Google" authentication
+# ============================================================
+
+def _safe_frontend_callback(state_value: Optional[str], request: Request) -> str:
+    """
+    Resolves and validates the frontend page the browser should land on after
+    Google auth. Accepts the value passed through the OAuth `state` parameter,
+    defaulting to FRONTEND_URL / localhost. Only http(s) URLs are allowed.
+    """
+    frontend_url = (
+        state_value
+        or os.getenv("FRONTEND_URL", "").strip()
+        or "http://localhost:5173"
+    ).strip()
+
+    if not frontend_url.startswith(("http://", "https://")):
+        frontend_url = "http://localhost:5173"
+    return frontend_url.rstrip("/")
+
+
+@router.get(
+    "/google/status",
+    summary="Check whether Google login is configured on this server"
+)
+def google_status():
+    return {
+        "configured": GoogleService.is_configured(),
+        "auth_url": f"{router.prefix}/google/login" if GoogleService.is_configured() else None
+    }
+
+
+@router.get(
+    "/google/login",
+    summary="Start Google OAuth 2.0 login (redirects to Google consent screen)"
+)
+def google_login(
+    request: Request,
+    redirect_uri: str = Query(
+        ...,
+        description="Frontend callback page URL, e.g. http://localhost:5173/auth/google/callback"
+    ),
+):
+    if not GoogleService.is_configured():
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=(
+                "Google login is not configured on this server. "
+                "Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET environment variables."
+            ),
+        )
+
+    # The redirect_uri Google must return the browser to lives on THIS backend.
+    backend_callback = GoogleService.get_redirect_uri(str(request.base_url))
+
+    # Carry the frontend callback page through the OAuth `state` parameter.
+    state = _safe_frontend_callback(redirect_uri, request)
+
+    auth_url = GoogleService.build_auth_url(backend_callback, state)
+    return RedirectResponse(url=auth_url, status_code=status.HTTP_302_FOUND)
+
+
+@router.get(
+    "/google/callback",
+    summary="Google OAuth 2.0 callback — exchanges code, logs the farmer in"
+)
+def google_callback(
+    request: Request,
+    code: Optional[str] = Query(None),
+    state: Optional[str] = Query(None),
+    error: Optional[str] = Query(None),
+    error_description: Optional[str] = Query(None),
+    db: Session = Depends(get_db),
+):
+    frontend_callback = _safe_frontend_callback(state, request)
+
+    def fail(reason: str) -> RedirectResponse:
+        params = urllib.parse.urlencode({"error": reason})
+        return RedirectResponse(
+            url=f"{frontend_callback}/auth/google/callback?{params}",
+            status_code=status.HTTP_302_FOUND,
+        )
+
+    if error:
+        return fail(error_description or error)
+
+    if not code:
+        return fail("Google did not return an authorization code.")
+
+    # The redirect_uri must byte-match the one used to start the flow.
+    backend_callback = GoogleService.get_redirect_uri(str(request.base_url))
+
+    try:
+        tokens = GoogleService.exchange_code(code, backend_callback)
+        profile = GoogleService.get_user_info(tokens.get("access_token", ""))
+    except (GoogleServiceError, Exception) as e:
+        logger.error(f"Google OAuth callback failed: {e}")
+        return fail("Google sign-in failed. Please try again.")
+
+    google_sub = str(profile.get("id") or profile.get("sub") or "").strip()
+    google_email = str(profile.get("email") or "").strip().lower()
+    google_name = str(profile.get("name") or "").strip()
+
+    if not google_sub or not google_email:
+        return fail("Google profile did not include an email address.")
+
+    # 1) Existing account already linked to this Google identity
+    user = db.query(User).filter(User.google_sub == google_sub).first()
+
+    # 2) Existing email account with the same verified Google email -> link it
+    if not user:
+        user = db.query(User).filter(User.email == google_email).first()
+        if user:
+            user.google_sub = google_sub
+            user.auth_provider = "google"
+            # Google has already verified this address
+            user.is_verified = True
+
+    # 3) Brand new farmer account
+    if not user:
+        user = User(
+            email=google_email,
+            full_name=google_name or google_email.split("@")[0].title(),
+            hashed_password=AuthService.hash_password(secrets.token_urlsafe(32)),
+            is_verified=True,
+            google_sub=google_sub,
+            auth_provider="google",
+            created_at=datetime.utcnow(),
+        )
+        db.add(user)
+
+    db.commit()
+    db.refresh(user)
+
+    # Issue the platform JWT and hand it to the frontend callback page
+    token = AuthService.create_access_token(user.id, user.email)
+    params = urllib.parse.urlencode({
+        "token": token,
+        "email": user.email,
+        "name": user.full_name,
+    })
+    return RedirectResponse(
+        url=f"{frontend_callback}/auth/google/callback?{params}",
+        status_code=status.HTTP_302_FOUND,
+    )
