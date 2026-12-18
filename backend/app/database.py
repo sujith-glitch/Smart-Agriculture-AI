@@ -27,6 +27,11 @@ if SQLALCHEMY_DATABASE_URL:
         SQLALCHEMY_DATABASE_URL = SQLALCHEMY_DATABASE_URL.replace(
             "postgres://", "postgresql://", 1
         )
+    # Prisma-style "file:" URLs are not valid SQLAlchemy URLs; convert
+    # them to a SQLite URL so misconfigured hosts fail gracefully.
+    if SQLALCHEMY_DATABASE_URL.startswith("file:"):
+        _file_path = SQLALCHEMY_DATABASE_URL[len("file:"):]
+        SQLALCHEMY_DATABASE_URL = f"sqlite:///{_file_path}"
     logger.info("Using external database from DATABASE_URL environment variable.")
 else:
     DB_PATH = os.path.join(DATA_DIR, "smart_agriculture.db")
@@ -85,8 +90,8 @@ def sync_database_schema():
       this routine only relaxes constraints on EXISTING tables (e.g. makes legacy
       latitude/longitude columns nullable) using idempotent ALTER statements.
 
-    Reproducible: safe to run on every startup; every statement is guarded by a
-    check so it applies at most once per database state.
+    Reproducible: safe to run on every startup; every statement is guarded by
+    a check so it applies at most once per database state.
     """
     if not IS_SQLITE:
         # --- PostgreSQL / production migrations (idempotent, non-destructive) ---
