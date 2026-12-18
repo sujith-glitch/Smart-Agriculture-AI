@@ -1,12 +1,29 @@
 import { useState, useEffect, useCallback } from 'react';
 import PropTypes from 'prop-types';
+import {
+  MapPin,
+  Ruler,
+  FlaskConical,
+  Cloud,
+  Clock,
+  Plus,
+  ZoomIn,
+  ZoomOut,
+  Sparkles,
+  Sliders,
+  Satellite,
+  AlertTriangle,
+} from 'lucide-react';
 import HealthBadge from '../components/HealthStatus';
 import UserProfile from '../components/UserProfile';
-import DashboardSummary from '../components/DashboardSummary';
-import FarmHomeCard from '../components/FarmHomeCard';
+import NPKLevelsCard from '../components/widgets/NPKLevelsCard';
+import LostAreaIndexCard from '../components/widgets/LostAreaIndexCard';
+import SoilMoistureCard from '../components/widgets/SoilMoistureCard';
+import FarmerPersonaCard from '../components/widgets/FarmerPersonaCard';
+import ChatWidget from '../components/widgets/ChatWidget';
 import RealWeatherForm from '../components/RealWeatherForm';
-import FieldAnalysisResultCard from '../components/FieldAnalysisResultCard';
 import FieldInputForm from '../components/FieldInputForm';
+import FieldAnalysisResultCard from '../components/FieldAnalysisResultCard';
 import AIResultCard from '../components/AIResultCard';
 import AnalysisHistory from '../components/AnalysisHistory';
 import Disclaimer from '../components/Disclaimer';
@@ -14,42 +31,33 @@ import {
   checkHealth,
   getFieldAnalysis,
   getIrrigationRecommendation,
-  getDashboardSummary,
-  getDashboardHome,
   getAnalysisHistory,
   deleteAnalysis,
 } from '../services/api';
+
+const CROPS = [
+  { emoji: '🌽', name: 'Corn' },
+  { emoji: '🥕', name: 'Carrot' },
+  { emoji: '🥔', name: 'Potato' },
+  { emoji: '🌾', name: 'Wheat' },
+  { emoji: '🍅', name: 'Tomato' },
+];
 
 export function Dashboard({ user, onLogout, onNavigate }) {
   const [isBackendOnline, setIsBackendOnline] = useState(false);
   const [isHealthLoading, setIsHealthLoading] = useState(true);
 
-  // Tab mode: 'field_analysis' (Phase 8 Real Weather + Save) vs 'manual_input' (Phase 6 Custom ML)
+  // AI Workspace (kept below the Harvesta widget grid)
   const [activeTab, setActiveTab] = useState('field_analysis');
-
-  // Summary state
-  const [summaryData, setSummaryData] = useState(null);
-  const [isSummaryLoading, setIsSummaryLoading] = useState(true);
-
-  // Farm/Crop home overview state (Phase 2)
-  const [homeData, setHomeData] = useState(null);
-  const [isHomeLoading, setIsHomeLoading] = useState(true);
-
-  // History state
   const [historyData, setHistoryData] = useState([]);
   const [isHistoryLoading, setIsHistoryLoading] = useState(true);
-
-  // Real Weather Analysis state
   const [fieldResult, setFieldResult] = useState(null);
   const [isFieldAnalyzing, setIsFieldAnalyzing] = useState(false);
   const [fieldError, setFieldError] = useState(null);
-
-  // Custom ML Analysis state
   const [manualResult, setManualResult] = useState(null);
   const [isManualAnalyzing, setIsManualAnalyzing] = useState(false);
   const [manualError, setManualError] = useState(null);
 
-  // Verify backend health
   const verifyHealth = useCallback(async () => {
     setIsHealthLoading(true);
     try {
@@ -62,63 +70,41 @@ export function Dashboard({ user, onLogout, onNavigate }) {
     }
   }, []);
 
-  // Fetch summary, farm/crop overview and history
-  const fetchDashboardData = useCallback(async () => {
-    setIsSummaryLoading(true);
-    setIsHomeLoading(true);
+  const fetchHistory = useCallback(async () => {
     setIsHistoryLoading(true);
     try {
-      const [sum, home, hist] = await Promise.all([
-        getDashboardSummary(),
-        getDashboardHome().catch((err) => {
-          console.warn('Farm overview unavailable:', err.message);
-          return null;
-        }),
-        getAnalysisHistory(50, 0),
-      ]);
-      setSummaryData(sum);
-      setHomeData(home);
+      const hist = await getAnalysisHistory(50, 0);
       setHistoryData(hist);
     } catch (err) {
-      console.error('Error loading dashboard data:', err);
-      if (err.isAuthError) {
-        onLogout();
-      }
+      console.error('History load error:', err);
+      if (err.isAuthError) onLogout();
+      setHistoryData([]);
     } finally {
-      setIsSummaryLoading(false);
-      setIsHomeLoading(false);
       setIsHistoryLoading(false);
     }
   }, [onLogout]);
 
   useEffect(() => {
     verifyHealth();
-    fetchDashboardData();
-  }, [verifyHealth, fetchDashboardData]);
+    fetchHistory();
+  }, [verifyHealth, fetchHistory]);
 
-  // Handle Real Weather AI Field Analysis
   const handleRealWeatherAnalysis = async (formData) => {
     setIsFieldAnalyzing(true);
     setFieldError(null);
     try {
       const result = await getFieldAnalysis(formData);
       setFieldResult(result);
-      // Refresh summary & history after successful analysis
-      await fetchDashboardData();
+      await fetchHistory();
     } catch (err) {
-      console.error('Field analysis error:', err);
-      if (err.isAuthError) {
-        onLogout();
-        return;
-      }
-      setFieldError(err.message || 'Field analysis failed. Check backend connection.');
+      if (err.isAuthError) { onLogout(); return; }
+      setFieldError(err.message || 'Field analysis failed.');
       setFieldResult(null);
     } finally {
       setIsFieldAnalyzing(false);
     }
   };
 
-  // Handle Custom Parameter Recommendation
   const handleManualAnalysis = async (formData) => {
     setIsManualAnalyzing(true);
     setManualError(null);
@@ -126,11 +112,7 @@ export function Dashboard({ user, onLogout, onNavigate }) {
       const result = await getIrrigationRecommendation(formData);
       setManualResult(result);
     } catch (err) {
-      console.error('Manual analysis error:', err);
-      if (err.isAuthError) {
-        onLogout();
-        return;
-      }
+      if (err.isAuthError) { onLogout(); return; }
       setManualError(err.message || 'Irrigation recommendation failed.');
       setManualResult(null);
     } finally {
@@ -138,119 +120,194 @@ export function Dashboard({ user, onLogout, onNavigate }) {
     }
   };
 
-  // Handle History Deletion
   const handleDeleteHistory = async (analysisId) => {
     try {
       await deleteAnalysis(analysisId);
-      // Refresh summary & history list
-      await fetchDashboardData();
+      await fetchHistory();
     } catch (err) {
       console.error('Failed to delete history record:', err);
       alert(err.message || 'Unable to delete analysis record.');
     }
   };
 
-  // FarmHomeCard navigation: "Ask AI" jumps to the AI analysis section;
-  // everything else routes through the app shell navigator.
-  const handleHomeNavigate = useCallback((view, params = {}) => {
-    if (view === 'dashboard' && params.askAi) {
-      setActiveTab('field_analysis');
-      requestAnimationFrame(() => {
-        document.getElementById('analysis-section')?.scrollIntoView({ behavior: 'smooth' });
-      });
-      return;
-    }
-    if (onNavigate) onNavigate(view, params);
-  }, [onNavigate]);
+  const userName = user?.full_name || user?.email || 'Farmer';
+  const firstName = userName.split(' ')[0];
+
+  const handleSeeDetails = () => {
+    document.getElementById('ai-workspace')?.scrollIntoView({ behavior: 'smooth' });
+  };
 
   return (
-    <div className="container">
-      {/* HEADER */}
-      <header className="header">
-        <div className="logo-group">
-          <div className="logo-icon">🌱</div>
-          <div>
-            <h1 className="logo-title">Smart Agriculture AI Platform</h1>
+    <>
+      {/* ============ HERO AERIAL MAP SECTION ============ */}
+      <section className="hero-map" style={{ paddingTop: 24, paddingBottom: 32, position: 'relative' }}>
+        <div className="page-shell" style={{ paddingTop: 0, paddingBottom: 0, position: 'relative', zIndex: 2 }}>
+          {/* Top bar */}
+          <div className="topbar">
+            <div className="topbar-left">
+              <span className="eyebrow-text">Harvesta · Field 01</span>
+              <h1 className="topbar-title" style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
+                <MapPin size={20} style={{ color: 'var(--c-leaf-400)' }} />
+                Field 01
+              </h1>
+              <p className="topbar-sub" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                <MapPin size={13} /> Nebraska, USA · 18.5 acres
+              </p>
+            </div>
+            <div className="topbar-right">
+              <HealthBadge isOnline={isBackendOnline} isLoading={isHealthLoading} />
+              <UserProfile user={user} onLogout={onLogout} />
+            </div>
+          </div>
+
+          {/* Hero row: metric pills + 64% health pill + farmer persona */}
+          <div className="hero-row" style={{ marginTop: 14 }}>
+            {/* Left: mini metric pills + crop scroller */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+              <div className="mini-pill-row">
+                <span className="metric-mini">
+                  <Ruler size={14} /> Planted area · <span className="metric-mini-value">125ha</span>
+                </span>
+                <span className="metric-mini">
+                  <FlaskConical size={14} /> Current NPK · <span className="metric-mini-value">0.62</span>
+                </span>
+                <span className="metric-mini">
+                  <Cloud size={14} /> Humidity · <span className="metric-mini-value">19%</span>
+                </span>
+              </div>
+
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
+                <div className="health-score-pill">
+                  <span className="health-score-value">64%</span>
+                  <span className="health-score-label">for cultivation</span>
+                </div>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minWidth: 200, flex: 1 }}>
+                  <span className="metric-mini" style={{ alignSelf: 'flex-start' }}>
+                    <Clock size={14} /> Soil Monitoring · <span className="metric-mini-value">12h</span>
+                  </span>
+                  <span className="metric-mini" style={{ alignSelf: 'flex-start' }}>
+                    <MapPin size={14} /> Location · <span className="metric-mini-value">Nebraska</span>
+                  </span>
+                </div>
+              </div>
+
+              {/* Crop scroller */}
+              <div className="crop-scroller">
+                {CROPS.map((c) => (
+                  <button key={c.name} type="button" className="crop-icon-pill" onClick={() => onNavigate('my-farm')}>
+                    <span className="crop-emoji">{c.emoji}</span>
+                    {c.name}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  className="crop-icon-pill add"
+                  onClick={() => onNavigate('farm-form')}
+                >
+                  <Plus size={14} strokeWidth={2.6} />
+                  Add crop
+                </button>
+              </div>
+            </div>
+
+            {/* Middle: empty space for map visibility */}
+            <div style={{ minHeight: 180 }} />
+
+            {/* Right: Farmer persona card */}
+            <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'flex-end' }}>
+              <FarmerPersonaCard onSeeDetails={handleSeeDetails} />
+            </div>
           </div>
         </div>
-        <div className="header-right">
-          <HealthBadge isOnline={isBackendOnline} isLoading={isHealthLoading} />
-          <UserProfile user={user} onLogout={onLogout} />
+
+        {/* Map zoom controls (floating on map) */}
+        <div className="map-zoom">
+          <button type="button" aria-label="Zoom in"><ZoomIn size={16} /></button>
+          <button type="button" aria-label="Zoom out"><ZoomOut size={16} /></button>
         </div>
-      </header>
+        {/* Map marker (pulse) */}
+        <span className="map-marker" style={{ top: '45%', left: '38%' }} />
+      </section>
 
-      {/* HERO & SUMMARY */}
-      <section className="hero">
-        <h2 className="hero-title">Smart Agriculture AI Dashboard</h2>
-        <p className="hero-subtitle">
-          Welcome back, <strong>{user?.full_name || user?.email}</strong>. View live weather field analytics, persistent history, and explainable irrigation decision support.
-        </p>
+      {/* ============ ANALYTICS GRID — 3 cards ============ */}
+      <section className="page-shell" style={{ paddingTop: 28, paddingBottom: 32 }}>
+        <div className="analytics-grid">
+          <NPKLevelsCard />
+          <LostAreaIndexCard />
+          <SoilMoistureCard />
+        </div>
 
-        {/* Farm & Crop Overview (Phase 2) */}
-        <FarmHomeCard home={homeData} isLoading={isHomeLoading} onNavigate={handleHomeNavigate} />
+        {/* ============ AI WORKSPACE (kept accessible below) ============ */}
+        <div id="ai-workspace" style={{ marginTop: 32 }}>
+          <div className="flex items-center justify-between gap-3 flex-wrap" style={{ marginBottom: 14 }}>
+            <div>
+              <h2 style={{ fontSize: 22, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 10 }}>
+                <Sparkles size={20} style={{ color: 'var(--c-lime-deep)' }} />
+                AI Analysis Workspace
+              </h2>
+              <p className="muted" style={{ fontSize: 13, marginTop: 2 }}>
+                {firstName}, run a field analysis or irrigation recommendation with real-time weather integration.
+              </p>
+            </div>
+            <div className="segmented" role="tablist" aria-label="Analysis mode">
+              <button
+                type="button"
+                role="tab"
+                className={activeTab === 'field_analysis' ? 'active' : ''}
+                onClick={() => setActiveTab('field_analysis')}
+                aria-selected={activeTab === 'field_analysis'}
+              >
+                <Satellite size={13} /> Live Weather
+              </button>
+              <button
+                type="button"
+                role="tab"
+                className={activeTab === 'manual_input' ? 'active' : ''}
+                onClick={() => setActiveTab('manual_input')}
+                aria-selected={activeTab === 'manual_input'}
+              >
+                <Sliders size={13} /> Manual
+              </button>
+            </div>
+          </div>
 
-        {/* Dashboard Summary Statistics */}
-        <DashboardSummary summary={summaryData} isLoading={isSummaryLoading} />
+          <div className="grid gap-5 grid-cols-1 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]" style={{ marginBottom: 24 }}>
+            {activeTab === 'field_analysis' ? (
+              <>
+                <RealWeatherForm onSubmit={handleRealWeatherAnalysis} isLoading={isFieldAnalyzing} />
+                <FieldAnalysisResultCard result={fieldResult} error={fieldError} isLoading={isFieldAnalyzing} />
+              </>
+            ) : (
+              <>
+                <FieldInputForm onSubmit={handleManualAnalysis} isLoading={isManualAnalyzing} />
+                <AIResultCard result={manualResult} error={manualError} isLoading={isManualAnalyzing} />
+              </>
+            )}
+          </div>
 
-        {/* TAB MODE NAVIGATION */}
-        <div className="tab-navigation">
-          <button
-            type="button"
-            className={`tab-button ${activeTab === 'field_analysis' ? 'active' : ''}`}
-            onClick={() => setActiveTab('field_analysis')}
-          >
-            <span className="tab-icon">🛰️</span> AI Field Analysis (Real Weather)
-          </button>
-          <button
-            type="button"
-            className={`tab-button ${activeTab === 'manual_input' ? 'active' : ''}`}
-            onClick={() => setActiveTab('manual_input')}
-          >
-            <span className="tab-icon">⚙️</span> Custom Parameter Recommendation
-          </button>
+          <div style={{ marginBottom: 20 }}>
+            <AnalysisHistory
+              history={historyData}
+              isLoading={isHistoryLoading}
+              onDelete={handleDeleteHistory}
+              onRefresh={fetchHistory}
+            />
+          </div>
+
+          <div className="analytic-card" style={{ background: 'rgba(212, 225, 87, 0.06)', padding: 16, gap: 8 }}>
+            <Disclaimer />
+            <p className="footer-text" style={{ fontSize: 11, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              <AlertTriangle size={11} style={{ color: 'var(--c-amber-deep)' }} />
+              Smart Agriculture AI Platform &copy; 2026 — Harvesta Dashboard v2
+            </p>
+          </div>
         </div>
       </section>
 
-      {/* MAIN ANALYSIS SECTION GRID */}
-      <main className="dashboard-grid" id="analysis-section">
-        {activeTab === 'field_analysis' ? (
-          <>
-            <RealWeatherForm onSubmit={handleRealWeatherAnalysis} isLoading={isFieldAnalyzing} />
-            <FieldAnalysisResultCard
-              result={fieldResult}
-              error={fieldError}
-              isLoading={isFieldAnalyzing}
-            />
-          </>
-        ) : (
-          <>
-            <FieldInputForm onSubmit={handleManualAnalysis} isLoading={isManualAnalyzing} />
-            <AIResultCard
-              result={manualResult}
-              error={manualError}
-              isLoading={isManualAnalyzing}
-            />
-          </>
-        )}
-      </main>
-
-      {/* ANALYSIS HISTORY SECTION */}
-      <section className="history-wrapper">
-        <AnalysisHistory
-          history={historyData}
-          isLoading={isHistoryLoading}
-          onDelete={handleDeleteHistory}
-          onRefresh={fetchDashboardData}
-        />
-      </section>
-
-      {/* DISCLAIMER & FOOTER */}
-      <Disclaimer />
-
-      <footer className="footer">
-        Smart Agriculture AI Platform &copy; 2026 — Phase 10 Farmer Dashboard & Analysis History
-      </footer>
-    </div>
+      {/* ============ FLOATING CHAT WIDGET ============ */}
+      <ChatWidget />
+    </>
   );
 }
 
