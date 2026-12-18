@@ -1,63 +1,44 @@
 import PropTypes from 'prop-types';
+import { BarChart3, Droplets, Eye, CheckCircle2, Zap } from 'lucide-react';
+
+const METRICS = [
+  { key: 'total_analyses', label: 'Total Analyses', icon: BarChart3, bg: 'rgba(85, 139, 47, 0.12)', color: 'var(--c-leaf-400)' },
+  { key: 'irrigation_required_count', label: 'Irrigation Required', icon: Droplets, bg: 'rgba(239, 68, 68, 0.10)', color: '#EF4444' },
+  { key: 'monitor_count', label: 'Monitor Closely', icon: Eye, bg: 'rgba(249, 168, 37, 0.14)', color: 'var(--c-amber-deep)' },
+  { key: 'no_irrigation_needed_count', label: 'No Irrigation Needed', icon: CheckCircle2, bg: 'rgba(76, 175, 80, 0.12)', color: 'var(--c-ok)' },
+  { key: 'high_priority_count', label: 'High Priority', icon: Zap, bg: 'rgba(212, 225, 87, 0.22)', color: 'var(--c-lime-deep)' },
+];
 
 export function DashboardSummary({ summary, isLoading }) {
   if (isLoading) {
     return (
-      <div className="summary-grid loading-skeleton">
-        <div className="skeleton-line"></div>
+      <div className="grid-pills">
+        {METRICS.map((m) => (
+          <div key={m.key} className="metric-pill loading-skeleton" style={{ height: 64 }} />
+        ))}
       </div>
     );
   }
 
-  const {
-    total_analyses = 0,
-    irrigation_required_count = 0,
-    monitor_count = 0,
-    no_irrigation_needed_count = 0,
-    high_priority_count = 0,
-  } = summary || {};
+  const data = summary || {};
 
   return (
-    <div className="summary-grid">
-      <div className="summary-card total">
-        <div className="summary-icon">📊</div>
-        <div className="summary-data">
-          <span className="summary-value">{total_analyses}</span>
-          <span className="summary-label">Total Analyses</span>
-        </div>
-      </div>
-
-      <div className="summary-card required">
-        <div className="summary-icon">🚨</div>
-        <div className="summary-data">
-          <span className="summary-value">{irrigation_required_count}</span>
-          <span className="summary-label">Irrigation Required</span>
-        </div>
-      </div>
-
-      <div className="summary-card monitor">
-        <div className="summary-icon">👁️</div>
-        <div className="summary-data">
-          <span className="summary-value">{monitor_count}</span>
-          <span className="summary-label">Monitor Closely</span>
-        </div>
-      </div>
-
-      <div className="summary-card sufficient">
-        <div className="summary-icon">✅</div>
-        <div className="summary-data">
-          <span className="summary-value">{no_irrigation_needed_count}</span>
-          <span className="summary-label">No Irrigation Needed</span>
-        </div>
-      </div>
-
-      <div className="summary-card high-prio">
-        <div className="summary-icon">⚡</div>
-        <div className="summary-data">
-          <span className="summary-value">{high_priority_count}</span>
-          <span className="summary-label">High Priority</span>
-        </div>
-      </div>
+    <div className="grid-pills">
+      {METRICS.map((m) => {
+        const Icon = m.icon;
+        const value = data[m.key] ?? 0;
+        return (
+          <div key={m.key} className="metric-pill">
+            <div className="metric-ico" style={{ background: m.bg, color: m.color }}>
+              <Icon size={18} strokeWidth={2.2} />
+            </div>
+            <div className="flex flex-col">
+              <span className="metric-value">{value}</span>
+              <span className="metric-label">{m.label}</span>
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 }

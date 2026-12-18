@@ -1,18 +1,19 @@
 import { useState } from 'react';
 import PropTypes from 'prop-types';
+import { Trash2, Clock, MapPin, ArrowRight } from 'lucide-react';
+
+const STATUS_THEME = {
+  IRRIGATION_REQUIRED: { bg: 'rgba(239, 68, 68, 0.10)', color: '#EF4444', label: 'Irrigation Required' },
+  'IRRIGATION REQUIRED': { bg: 'rgba(239, 68, 68, 0.10)', color: '#EF4444', label: 'Irrigation Required' },
+  MONITOR: { bg: 'rgba(249, 168, 37, 0.14)', color: 'var(--c-amber-deep)', label: 'Monitor Closely' },
+  NO_IRRIGATION_NEEDED: { bg: 'rgba(76, 175, 80, 0.12)', color: 'var(--c-ok)', label: 'No Irrigation Needed' },
+  'NO IRRIGATION NEEDED': { bg: 'rgba(76, 175, 80, 0.12)', color: 'var(--c-ok)', label: 'No Irrigation Needed' },
+};
 
 export function AnalysisHistoryCard({ item, onViewDetails, onDelete }) {
   const [isDeleting, setIsDeleting] = useState(false);
 
-  const {
-    id,
-    crop_type,
-    location,
-    weather,
-    soil,
-    analysis,
-    created_at,
-  } = item;
+  const { id, crop_type, location, weather, soil, analysis, created_at } = item;
 
   const formatDate = (isoString) => {
     if (!isoString) return '--';
@@ -30,87 +31,85 @@ export function AnalysisHistoryCard({ item, onViewDetails, onDelete }) {
     }
   };
 
-  const getStatusBadgeClass = (status) => {
-    switch (status?.toUpperCase()) {
-      case 'IRRIGATION_REQUIRED':
-      case 'IRRIGATION REQUIRED':
-        return 'status-required';
-      case 'MONITOR':
-        return 'status-monitor';
-      default:
-        return 'status-sufficient';
-    }
+  const getPriorityTagClass = (prio) => {
+    const p = prio?.toUpperCase() || 'LOW';
+    if (p === 'HIGH') return 'tag danger';
+    if (p === 'MEDIUM') return 'tag amber';
+    return 'tag leaf';
   };
 
-  const getPriorityBadgeClass = (prio) => {
-    const p = prio?.toUpperCase() || 'LOW';
-    if (p === 'HIGH') return 'prio-high';
-    if (p === 'MEDIUM') return 'prio-medium';
-    return 'prio-low';
+  const theme = STATUS_THEME[analysis?.status?.toUpperCase()] || {
+    bg: 'rgba(15, 23, 42, 0.05)',
+    color: 'var(--c-ink-700)',
+    label: analysis?.status?.replace(/_/g, ' ') || 'Unknown',
   };
 
   const handleDeleteClick = async (e) => {
     e.stopPropagation();
     if (window.confirm(`Are you sure you want to delete analysis #${id} for ${crop_type}?`)) {
       setIsDeleting(true);
-      try {
-        await onDelete(id);
-      } finally {
-        setIsDeleting(false);
-      }
+      try { await onDelete(id); } finally { setIsDeleting(false); }
     }
   };
 
   return (
-    <div className="history-item-card" onClick={() => onViewDetails(item)}>
-      <div className="history-card-header">
-        <div className="crop-date-group">
-          <span className="history-crop-badge">{crop_type}</span>
-          <span className="history-date">🕒 {formatDate(created_at)}</span>
-        </div>
-        <div className="history-actions">
-          <button
-            type="button"
-            className="btn-delete"
-            onClick={handleDeleteClick}
-            disabled={isDeleting}
-            title="Delete this analysis record"
-          >
-            {isDeleting ? 'Deleting...' : '🗑️'}
-          </button>
-        </div>
-      </div>
-
-      <div className="history-metrics-row">
-        <div className="history-sub-metric">
-          <span className="sub-label">Location</span>
-          <span className="sub-val history-location">
-            {location?.location_text?.trim() || 'Not recorded'}
+    <div
+      onClick={() => onViewDetails(item)}
+      className="card-solid p-4 cursor-pointer transition-all"
+      style={{ display: 'flex', flexDirection: 'column', gap: 12 }}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onViewDetails(item); } }}
+    >
+      {/* Top row: crop + actions */}
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="tag lime">{crop_type}</span>
+          <span className="muted-2 inline-flex items-center gap-1" style={{ fontSize: 11 }}>
+            <Clock size={11} />
+            {formatDate(created_at)}
           </span>
         </div>
-
-        <div className="history-sub-metric">
-          <span className="sub-label">Soil Moisture</span>
-          <span className="sub-val">{soil?.current_soil_moisture}%</span>
-        </div>
-
-        <div className="history-sub-metric">
-          <span className="sub-label">Air Temp</span>
-          <span className="sub-val">{weather?.temperature}°C</span>
-        </div>
-      </div>
-
-      <div className="history-card-footer">
-        <span className={`history-status-badge ${getStatusBadgeClass(analysis?.status)}`}>
-          {analysis?.status?.replace(/_/g, ' ')}
-        </span>
-        <span className={`priority-tag ${getPriorityBadgeClass(analysis?.priority)}`}>
-          {analysis?.priority} Priority
-        </span>
-        <button type="button" className="btn-view-details" onClick={() => onViewDetails(item)}>
-          View Details &rarr;
+        <button
+          type="button"
+          onClick={handleDeleteClick}
+          disabled={isDeleting}
+          title="Delete this analysis"
+          aria-label="Delete"
+          className="w-8 h-8 rounded-lg flex items-center justify-center text-ink-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+        >
+          {isDeleting ? <span className="spinner" style={{ width: 12, height: 12 }} /> : <Trash2 size={14} />}
         </button>
       </div>
+
+      {/* Metrics row */}
+      <div className="grid grid-cols-3 gap-2">
+        <Stat label="Location" value={location?.location_text?.trim() || 'N/A'} icon={MapPin} />
+        <Stat label="Moisture" value={`${soil?.current_soil_moisture ?? '--'}%`} />
+        <Stat label="Air Temp" value={`${weather?.temperature ?? '--'}°C`} />
+      </div>
+
+      {/* Footer */}
+      <div className="flex items-center justify-between gap-2 flex-wrap pt-1">
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="tag" style={{ background: theme.bg, color: theme.color }}>{theme.label}</span>
+          <span className={getPriorityTagClass(analysis?.priority)}>{analysis?.priority || 'LOW'} Priority</span>
+        </div>
+        <button type="button" className="btn-ghost" onClick={(e) => { e.stopPropagation(); onViewDetails(item); }}>
+          View Details <ArrowRight size={12} />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function Stat({ label, value, icon: Icon }) {
+  return (
+    <div className="p-2 rounded-lg" style={{ background: 'var(--c-cream-50)', border: '1px solid rgba(15,23,42,0.04)' }}>
+      <span className="uppercase-mini" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>{Icon && <Icon size={10} />}{label}</span>
+      <span style={{ display: 'block', fontSize: 12, fontWeight: 700, color: 'var(--c-ink-800)', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+        {value}
+      </span>
     </div>
   );
 }
@@ -119,9 +118,7 @@ AnalysisHistoryCard.propTypes = {
   item: PropTypes.shape({
     id: PropTypes.number.isRequired,
     crop_type: PropTypes.string.isRequired,
-    location: PropTypes.shape({
-      location_text: PropTypes.string,
-    }),
+    location: PropTypes.shape({ location_text: PropTypes.string }),
     weather: PropTypes.shape({
       temperature: PropTypes.number,
       humidity: PropTypes.number,

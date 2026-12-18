@@ -3,22 +3,22 @@ import PropTypes from 'prop-types';
 export function HealthBadge({ isOnline, isLoading }) {
   if (isLoading) {
     return (
-      <span className="health-badge checking">
-        <span className="pulse-dot checking"></span>
-        Checking Status...
+      <span className="tag" style={{ background: 'rgba(249, 168, 37, 0.16)', color: 'var(--c-amber-deep)' }}>
+        <span className="status-dot checking" />
+        Checking status
       </span>
     );
   }
 
   return isOnline ? (
-    <span className="health-badge online">
-      <span className="pulse-dot online"></span>
-      ● System Online
+    <span className="tag leaf">
+      <span className="status-dot online" />
+      System Online
     </span>
   ) : (
-    <span className="health-badge offline">
-      <span className="pulse-dot offline"></span>
-      ● Backend Offline
+    <span className="tag danger">
+      <span className="status-dot offline" />
+      Backend Offline
     </span>
   );
 }
