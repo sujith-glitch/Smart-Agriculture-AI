@@ -1,20 +1,14 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import PropTypes from 'prop-types';
-import {
-  getFarms,
-  getFarmCrops,
-  deleteCrop,
-} from '../services/api';
+import { getFarms, getFarmCrops, deleteCrop } from '../services/api';
+import { MapPin, Sprout, Plus, Pencil, Trash2, ArrowRight, Home, Ruler, Layers, Leaf, Loader2, AlertTriangle } from 'lucide-react';
 
 const HEALTH_STYLES = {
   'healthy': 'health-healthy',
   'needs attention': 'health-attention',
   'critical': 'health-critical',
 };
-
-function healthClass(status) {
-  return HEALTH_STYLES[(status || '').toLowerCase()] || 'health-unknown';
-}
+function healthClass(status) { return HEALTH_STYLES[(status || '').toLowerCase()] || 'health-unknown'; }
 
 export function MyFarm({ onNavigate }) {
   const [farm, setFarm] = useState(null);
@@ -46,17 +40,10 @@ export function MyFarm({ onNavigate }) {
     }
   }, []);
 
-  useEffect(() => {
-    loadFarmData();
-  }, [loadFarmData]);
+  useEffect(() => { loadFarmData(); }, [loadFarmData]);
 
-  const handleViewCrop = (crop) => {
-    onNavigate('crop-detail', { cropId: crop.id });
-  };
-
-  const handleEditCrop = (crop) => {
-    onNavigate('crop-form', { farmId: crop.farm_id, crop });
-  };
+  const handleViewCrop = (crop) => onNavigate('crop-detail', { cropId: crop.id });
+  const handleEditCrop = (crop) => onNavigate('crop-form', { farmId: crop.farm_id, crop });
 
   const handleDeleteCrop = async (crop) => {
     if (!window.confirm(`Remove ${crop.name} from your farm?`)) return;
@@ -73,164 +60,167 @@ export function MyFarm({ onNavigate }) {
 
   if (isLoading) {
     return (
-      <div className="container center-loading">
-        <div className="card loading-skeleton">
-          <div className="spinner-large"></div>
-          <p className="loading-text">Loading your farm...</p>
+      <div className="page-shell center-loading">
+        <div className="glass-card flat" style={{ padding: 36, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14, minWidth: 280 }}>
+          <Loader2 size={28} className="animate-spin" style={{ color: 'var(--c-lime-deep)' }} />
+          <p className="muted" style={{ fontSize: 13 }}>Loading your farm…</p>
         </div>
       </div>
     );
   }
 
-  // Empty state: farmer has not created a farm yet
   if (!farm) {
     return (
-      <div className="container page-container">
-        <div className="page-header-row">
-          <h2 className="page-title">🌾 My Farm</h2>
+      <div className="page-shell">
+        <button className="btn-back-h" onClick={() => onNavigate('dashboard')}>
+          <Home size={13} /> Back to Dashboard
+        </button>
+        <div className="topbar">
+          <div className="topbar-left">
+            <span className="eyebrow-text">Your Farm</span>
+            <h1 className="topbar-title">My Farm</h1>
+          </div>
         </div>
         {error && (
-          <div className="alert-box error" role="alert"><span className="alert-icon">⚠️</span> {error}</div>
+          <div className="alert-h error" role="alert">
+            <AlertTriangle size={16} style={{ flexShrink: 0, marginTop: 2 }} /> {error}
+          </div>
         )}
-        <div className="card empty-state-card">
-          <div className="empty-icon">🚜</div>
-          <h3>Welcome! Set up your farm</h3>
-          <p>
-            Add your farm details and start tracking crops, growth stages, harvest dates
-            and crop health — all in one place.
-          </p>
-          <button type="button" className="btn-analyze" onClick={() => onNavigate('farm-form')}>
-            <span className="btn-icon">➕</span> Create My Farm
+        <div className="glass-card flat empty-state-h" style={{ padding: 48 }}>
+          <div className="empty-ico"><Sprout size={28} /></div>
+          <h3 style={{ fontSize: 18, fontWeight: 700 }}>Welcome! Set up your farm</h3>
+          <p>Add your farm details and start tracking crops, growth stages, harvest dates and crop health — all in one place.</p>
+          <button type="button" className="btn-pill" onClick={() => onNavigate('farm-form')}>
+            <Plus size={16} strokeWidth={2.4} /> Create My Farm
           </button>
         </div>
-        <footer className="footer">Smart Agriculture AI Platform &copy; 2026</footer>
+        <p className="footer-text mt-6">Smart Agriculture AI Platform &copy; 2026</p>
       </div>
     );
   }
 
   return (
-    <div className="container page-container">
-      <div className="page-header-row">
-        <h2 className="page-title">🌾 My Farm</h2>
-        <button
-          type="button"
-          className="btn-secondary"
-          onClick={() => onNavigate('crop-form', { farmId: farm.id })}
-        >
-          ➕ Add Crop
-        </button>
+    <div className="page-shell">
+      <button className="btn-back-h" onClick={() => onNavigate('dashboard')}>
+        <Home size={13} /> Back to Dashboard
+      </button>
+
+      <div className="topbar">
+        <div className="topbar-left">
+          <span className="eyebrow-text">Your Farm</span>
+          <h1 className="topbar-title">My Farm</h1>
+          <p className="topbar-sub">Manage crops, growth stages and harvest projections.</p>
+        </div>
+        <div className="topbar-right">
+          <button type="button" className="btn-pill" onClick={() => onNavigate('crop-form', { farmId: farm.id })}>
+            <Plus size={16} strokeWidth={2.4} /> Add Crop
+          </button>
+        </div>
       </div>
 
       {error && (
-        <div className="alert-box error" role="alert"><span className="alert-icon">⚠️</span> {error}</div>
+        <div className="alert-h error" role="alert" style={{ marginBottom: 16 }}>
+          <AlertTriangle size={16} style={{ flexShrink: 0, marginTop: 2 }} /> {error}
+        </div>
       )}
 
-      {/* FARM OVERVIEW */}
-      <section className="card farm-overview-card">
-        <div className="card-header">
-          <h3 className="card-title"><span className="title-icon">🏡</span> Farm Overview</h3>
-          <button
-            type="button"
-            className="btn-secondary"
-            onClick={() => onNavigate('farm-form', { farmId: farm.id })}
-          >
-            ✏️ Edit Farm
+      {/* Farm overview */}
+      <section className="glass-card flat" style={{ padding: 24, marginBottom: 24 }}>
+        <div className="card-head">
+          <h3 style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+            <Home size={16} style={{ color: 'var(--c-lime-deep)' }} /> Farm Overview
+          </h3>
+          <button type="button" className="btn-pill-outline" onClick={() => onNavigate('farm-form', { farmId: farm.id })}>
+            <Pencil size={14} /> Edit Farm
           </button>
         </div>
 
-        <h4 className="farm-name">{farm.name}</h4>
-        <p className="farm-location-line">
-          📍 {[farm.location, farm.district, farm.state, farm.country].filter(Boolean).join(', ') || 'Location not set'}
-        </p>
-        {farm.description && <p className="farm-description">{farm.description}</p>}
+        <div className="flex items-start gap-4 mb-4 flex-wrap">
+          <div className="flex items-center justify-center flex-shrink-0"
+               style={{ width: 56, height: 56, borderRadius: 18, background: 'linear-gradient(135deg, var(--c-leaf-300), var(--c-leaf-500))', color: '#fff', boxShadow: '0 8px 20px rgba(85,139,47,0.35)' }}>
+            <Leaf size={22} />
+          </div>
+          <div>
+            <h4 style={{ fontSize: 22, fontWeight: 700 }}>{farm.name}</h4>
+            <p className="muted" style={{ fontSize: 13, marginTop: 4, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              <MapPin size={13} />
+              {[farm.location, farm.district, farm.state, farm.country].filter(Boolean).join(', ') || 'Location not set'}
+            </p>
+            {farm.description && <p className="muted" style={{ fontSize: 13, marginTop: 6, maxWidth: 600 }}>{farm.description}</p>}
+          </div>
+        </div>
 
-        <div className="farm-facts-grid">
-          <div className="sub-metric">
-            <span className="sub-label">Farm Size</span>
-            <span className="sub-val">{farm.size != null ? `${farm.size} acres` : '—'}</span>
-          </div>
-          <div className="sub-metric">
-            <span className="sub-label">Soil Type</span>
-            <span className="sub-val">{farm.soil_type || '—'}</span>
-          </div>
-          <div className="sub-metric">
-            <span className="sub-label">Farming Method</span>
-            <span className="sub-val">{farm.farming_method || '—'}</span>
-          </div>
-          <div className="sub-metric">
-            <span className="sub-label">Total Crops</span>
-            <span className="sub-val">{crops.length}</span>
-          </div>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <Fact icon={Ruler} label="Farm Size" value={farm.size != null ? `${farm.size} acres` : '—'} />
+          <Fact icon={Layers} label="Soil Type" value={farm.soil_type || '—'} />
+          <Fact icon={Leaf} label="Farming Method" value={farm.farming_method || '—'} />
+          <Fact icon={Sprout} label="Total Crops" value={crops.length} />
         </div>
       </section>
 
-      {/* MY CROPS */}
-      <section className="my-crops-section">
-        <h3 className="section-heading">🌱 My Crops</h3>
+      {/* My crops */}
+      <section>
+        <div className="flex items-center justify-between gap-3 flex-wrap mb-4">
+          <h2 style={{ fontSize: 18, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+            <Sprout size={18} style={{ color: 'var(--c-lime-deep)' }} /> My Crops
+          </h2>
+          <button type="button" className="btn-pill" onClick={() => onNavigate('crop-form', { farmId: farm.id })}>
+            <Plus size={14} strokeWidth={2.4} /> Add Crop
+          </button>
+        </div>
 
         {crops.length === 0 ? (
-          <div className="card empty-state-card small">
-            <div className="empty-icon">🌱</div>
-            <h4>No crops yet</h4>
-            <p>Add your first crop to start tracking its growth and health.</p>
-            <button
-              type="button"
-              className="btn-analyze"
-              onClick={() => onNavigate('crop-form', { farmId: farm.id })}
-            >
-              <span className="btn-icon">➕</span> Add Crop
+          <div className="glass-card flat empty-state-h" style={{ padding: 36 }}>
+            <div className="empty-ico"><Sprout size={26} /></div>
+            <h4 style={{ fontSize: 16, fontWeight: 700 }}>No crops yet</h4>
+            <p className="muted" style={{ fontSize: 13 }}>Add your first crop to start tracking its growth and health.</p>
+            <button type="button" className="btn-pill" onClick={() => onNavigate('crop-form', { farmId: farm.id })}>
+              <Plus size={16} strokeWidth={2.4} /> Add Crop
             </button>
           </div>
         ) : (
-          <div className="crops-grid">
+          <div className="grid-cards">
             {crops.map((crop) => (
-              <div key={crop.id} className="card crop-card">
-                <div className="crop-card-top">
-                  <span className="crop-name-badge">{crop.name}</span>
+              <div key={crop.id} className="glass-card flat" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 12 }}>
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0"
+                         style={{ background: 'rgba(212,225,87,0.22)', color: 'var(--c-lime-deep)' }}>
+                      <Sprout size={18} />
+                    </div>
+                    <h4 style={{ fontSize: 16, fontWeight: 700 }}>{crop.name}</h4>
+                  </div>
                   <span className={`health-pill ${healthClass(crop.health_status)}`}>
+                    <span className={`health-dot ${healthClass(crop.health_status)}`} />
                     {crop.health_status || 'Unknown'}
                   </span>
                 </div>
 
-                <dl className="crop-meta-list">
-                  <div className="crop-meta-row">
-                    <dt>Variety</dt>
-                    <dd>{crop.variety || '—'}</dd>
-                  </div>
-                  <div className="crop-meta-row">
-                    <dt>Growth Stage</dt>
-                    <dd>{crop.growth_stage || '—'}</dd>
-                  </div>
-                  <div className="crop-meta-row">
-                    <dt>Planting Date</dt>
-                    <dd>{crop.planting_date || '—'}</dd>
-                  </div>
-                  <div className="crop-meta-row">
-                    <dt>Expected Harvest</dt>
-                    <dd>{crop.expected_harvest_date || '—'}</dd>
-                  </div>
+                <dl className="grid grid-cols-2 gap-2">
+                  <Meta label="Variety" value={crop.variety || '—'} />
+                  <Meta label="Growth Stage" value={crop.growth_stage || '—'} />
+                  <Meta label="Planting Date" value={crop.planting_date || '—'} />
+                  <Meta label="Expected Harvest" value={crop.expected_harvest_date || '—'} />
                 </dl>
 
-                <div className="crop-card-actions">
-                  <button
-                    type="button"
-                    className="btn-analyze btn-sm"
-                    onClick={() => handleViewCrop(crop)}
-                  >
-                    View Crop
+                <div className="flex items-center justify-between gap-2 pt-2">
+                  <button type="button" className="btn-pill-outline" style={{ fontSize: 12, padding: '6px 12px' }} onClick={() => handleViewCrop(crop)}>
+                    View Crop <ArrowRight size={11} />
                   </button>
-                  <button type="button" className="btn-link" onClick={() => handleEditCrop(crop)}>
-                    Edit
-                  </button>
-                  <button
-                    type="button"
-                    className="btn-delete"
-                    title="Delete this crop"
-                    disabled={deletingCropId === crop.id}
-                    onClick={() => handleDeleteCrop(crop)}
-                  >
-                    {deletingCropId === crop.id ? '...' : '🗑️'}
-                  </button>
+                  <div className="flex items-center gap-1">
+                    <button type="button" className="btn-ghost" onClick={() => handleEditCrop(crop)}>
+                      <Pencil size={12} /> Edit
+                    </button>
+                    <button
+                      type="button"
+                      className="w-8 h-8 rounded-lg flex items-center justify-center text-ink-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+                      title="Delete this crop"
+                      disabled={deletingCropId === crop.id}
+                      onClick={() => handleDeleteCrop(crop)}
+                    >
+                      {deletingCropId === crop.id ? <span className="spinner" style={{ width: 12, height: 12 }} /> : <Trash2 size={14} />}
+                    </button>
+                  </div>
                 </div>
               </div>
             ))}
@@ -238,7 +228,30 @@ export function MyFarm({ onNavigate }) {
         )}
       </section>
 
-      <footer className="footer">Smart Agriculture AI Platform &copy; 2026</footer>
+      <p className="footer-text mt-8" style={{ marginTop: 32 }}>Smart Agriculture AI Platform &copy; 2026</p>
+    </div>
+  );
+}
+
+function Fact({ icon: Icon, label, value }) {
+  return (
+    <div className="flex items-center gap-3 p-3 rounded-xl border border-black/5 bg-cream-50">
+      <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: 'rgba(212,225,87,0.22)', color: 'var(--c-lime-deep)' }}>
+        <Icon size={14} />
+      </div>
+      <div className="flex flex-col leading-tight">
+        <span className="uppercase-mini">{label}</span>
+        <span style={{ fontFamily: 'var(--font-display)', fontSize: 14, fontWeight: 700, color: 'var(--c-ink-900)' }}>{value}</span>
+      </div>
+    </div>
+  );
+}
+
+function Meta({ label, value }) {
+  return (
+    <div>
+      <dt className="uppercase-mini">{label}</dt>
+      <dd style={{ fontSize: 13, fontWeight: 600, color: 'var(--c-ink-800)', marginTop: 2 }}>{value}</dd>
     </div>
   );
 }

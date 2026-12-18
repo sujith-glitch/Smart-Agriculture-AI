@@ -1,14 +1,14 @@
 import { useState, useEffect } from 'react';
 import PropTypes from 'prop-types';
 import { resetPassword } from '../services/api';
+import { Lock, AlertTriangle, CheckCircle2, Loader2, ArrowRight, ArrowLeft, Eye, EyeOff, KeyRound } from 'lucide-react';
 
 const MIN_PASSWORD_LENGTH = 6;
 
-export function ResetPassword({ onContinue }) {
+export function ResetPassword({ onContinue, onForgotPassword }) {
   const [token, setToken] = useState('');
-  const [statusState, setStatusState] = useState('pending'); // 'pending' | 'submitting' | 'success' | 'error'
+  const [statusState, setStatusState] = useState('pending');
   const [message, setMessage] = useState('');
-
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -27,15 +27,9 @@ export function ResetPassword({ onContinue }) {
   }, []);
 
   const validateForm = () => {
-    if (!newPassword) {
-      return 'Please enter a new password.';
-    }
-    if (newPassword.length < MIN_PASSWORD_LENGTH) {
-      return `Password must be at least ${MIN_PASSWORD_LENGTH} characters long.`;
-    }
-    if (newPassword !== confirmPassword) {
-      return 'Passwords do not match.';
-    }
+    if (!newPassword) return 'Please enter a new password.';
+    if (newPassword.length < MIN_PASSWORD_LENGTH) return `Password must be at least ${MIN_PASSWORD_LENGTH} characters long.`;
+    if (newPassword !== confirmPassword) return 'Passwords do not match.';
     return '';
   };
 
@@ -46,7 +40,6 @@ export function ResetPassword({ onContinue }) {
       setValidationError(validationMessage);
       return;
     }
-
     setValidationError('');
     setIsLoading(true);
     try {
@@ -61,86 +54,103 @@ export function ResetPassword({ onContinue }) {
     }
   };
 
+  const BrandIcon =
+    statusState === 'error' ? AlertTriangle :
+    statusState === 'success' ? CheckCircle2 : KeyRound;
+
   return (
-    <div className="auth-container">
-      <div className="card auth-card">
-        <div className="auth-header">
-          <div className="logo-icon large" style={{ background: 'linear-gradient(135deg, #10b981, #059669)', color: '#fff' }}>
-            {statusState === 'error' ? '⚠️' : statusState === 'success' ? '✅' : '🔑'}
+    <div className="auth-shell">
+      <div className="auth-card-h">
+        <div style={{ textAlign: 'center', marginBottom: 22 }}>
+          <div className="brand-ring" style={{ margin: '0 auto 16px' }}>
+            <BrandIcon size={28} strokeWidth={2.2} />
           </div>
-          <h2 className="auth-title">Smart Agriculture AI</h2>
-          <h3 style={{ color: '#fff', fontSize: '1.25rem', marginBottom: '0.35rem', fontWeight: 600 }}>Reset Password</h3>
-          <p className="auth-subtitle">Choose a new password for your farmer account.</p>
+          <span className="eyebrow-text">Account Recovery</span>
+          <h2 style={{ fontSize: 24, fontWeight: 700, marginTop: 6 }}>Reset Password</h2>
+          <p className="muted" style={{ fontSize: 13, marginTop: 4 }}>Choose a new password for your farmer account.</p>
         </div>
 
         {validationError && (
-          <div className="alert-box error" role="alert" style={{ marginBottom: '1rem' }}>
-            <span className="alert-icon">⚠️</span> {validationError}
+          <div className="alert-h error" role="alert" style={{ marginBottom: 14 }}>
+            <AlertTriangle size={16} style={{ flexShrink: 0, marginTop: 2 }} />
+            {validationError}
           </div>
         )}
 
         {statusState === 'pending' && (
-          <form onSubmit={handleSubmit} className="analysis-form">
-            <div className="form-group">
-              <label htmlFor="new-password" className="form-label">
+          <form onSubmit={handleSubmit}>
+            <div className="form-group-h" style={{ marginBottom: 14 }}>
+              <label htmlFor="new-password" className="form-label-h">
                 New Password (min {MIN_PASSWORD_LENGTH} characters)
               </label>
-              <input
-                type={showPassword ? 'text' : 'password'}
-                id="new-password"
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="Enter a new password"
-                className="form-input"
-                disabled={isLoading}
-                required
-              />
+              <div style={{ position: 'relative' }}>
+                <Lock size={15} style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', color: 'var(--c-ink-300)' }} />
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  id="new-password"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  placeholder="Enter a new password"
+                  className="form-input-h"
+                  style={{ paddingLeft: 38, paddingRight: 38 }}
+                  disabled={isLoading}
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  style={{
+                    position: 'absolute',
+                    right: 12,
+                    top: '50%',
+                    transform: 'translateY(-50%)',
+                    background: 'none',
+                    border: 'none',
+                    color: 'var(--c-ink-400)',
+                    cursor: 'pointer',
+                    padding: 4,
+                  }}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                >
+                  {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              </div>
             </div>
-
-            <div className="form-group">
-              <label htmlFor="confirm-new-password" className="form-label">
-                Confirm New Password
-              </label>
-              <input
-                type={showPassword ? 'text' : 'password'}
-                id="confirm-new-password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="Re-enter your new password"
-                className="form-input"
-                disabled={isLoading}
-                required
-              />
+            <div className="form-group-h" style={{ marginBottom: 18 }}>
+              <label htmlFor="confirm-new-password" className="form-label-h">Confirm New Password</label>
+              <div style={{ position: 'relative' }}>
+                <Lock size={15} style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', color: 'var(--c-ink-300)' }} />
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  id="confirm-new-password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder="Re-enter your new password"
+                  className="form-input-h"
+                  style={{ paddingLeft: 38 }}
+                  disabled={isLoading}
+                  required
+                />
+              </div>
             </div>
-
-            <label
-              htmlFor="show-password-toggle"
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.5rem',
-                fontSize: '0.85rem',
-                color: '#99f6e4',
-                cursor: 'pointer',
-                marginBottom: '1rem',
-              }}
-            >
+            <label className="flex items-center gap-2 cursor-pointer" style={{ fontSize: 13, color: 'var(--c-ink-600)', marginBottom: 14 }}>
               <input
                 type="checkbox"
-                id="show-password-toggle"
                 checked={showPassword}
                 onChange={(e) => setShowPassword(e.target.checked)}
+                style={{ accentColor: 'var(--c-lime-deep)' }}
               />
               Show passwords
             </label>
-
-            <button type="submit" className="btn-analyze" disabled={isLoading}>
+            <button type="submit" className="btn-pill" disabled={isLoading} style={{ width: '100%', justifyContent: 'center' }}>
               {isLoading ? (
                 <>
-                  <span className="spinner"></span> Updating Password...
+                  <Loader2 size={16} className="animate-spin" /> Updating Password…
                 </>
               ) : (
-                <>🔒 Reset Password</>
+                <>
+                  Reset Password <ArrowRight size={14} />
+                </>
               )}
             </button>
           </form>
@@ -148,38 +158,31 @@ export function ResetPassword({ onContinue }) {
 
         {statusState === 'success' && (
           <div>
-            <div className="alert-box success" style={{ background: 'rgba(16, 185, 129, 0.15)', color: '#6ee7b7' }}>
-              <span className="alert-icon">✅</span> {message}
+            <div className="alert-h success">
+              <CheckCircle2 size={16} style={{ flexShrink: 0, marginTop: 2 }} />
+              {message}
             </div>
-            <button
-              type="button"
-              className="btn-analyze"
-              onClick={onContinue}
-              style={{ marginTop: '1.5rem' }}
-            >
-              Proceed to Farmer Login &rarr;
+            <button type="button" className="btn-pill" onClick={onContinue} style={{ width: '100%', justifyContent: 'center', marginTop: 18 }}>
+              Proceed to Farmer Login <ArrowRight size={14} />
             </button>
           </div>
         )}
 
         {statusState === 'error' && !isLoading && (
           <div>
-            <div className="alert-box error" role="alert" style={{ marginBottom: '1.25rem' }}>
-              <span className="alert-icon">⚠️</span> {message || 'This password reset link is invalid or has expired.'}
+            <div className="alert-h error">
+              <AlertTriangle size={16} style={{ flexShrink: 0, marginTop: 2 }} />
+              {message || 'This password reset link is invalid or has expired.'}
             </div>
-            <p style={{ fontSize: '0.875rem', color: '#99f6e4', marginBottom: '1rem' }}>
+            <p className="muted" style={{ fontSize: 13, marginBottom: 14 }}>
               Password reset links expire after 30 minutes and can only be used once. Request a fresh one to continue.
             </p>
-            <button
-              type="button"
-              className="btn-analyze"
-              onClick={onForgotPassword}
-            >
-              📩 Request New Reset Link
+            <button type="button" className="btn-pill" onClick={onForgotPassword} style={{ width: '100%', justifyContent: 'center' }}>
+              Request New Reset Link
             </button>
-            <div style={{ textAlign: 'center', marginTop: '1.5rem' }}>
-              <button type="button" className="btn-link" onClick={onContinue}>
-                Back to Login
+            <div style={{ textAlign: 'center', marginTop: 18 }}>
+              <button type="button" className="btn-ghost" onClick={onContinue}>
+                <ArrowLeft size={12} /> Back to Login
               </button>
             </div>
           </div>
