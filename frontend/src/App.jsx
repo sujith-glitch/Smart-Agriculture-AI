@@ -6,19 +6,19 @@ import Signup from './pages/Signup';
 import VerifyEmail from './pages/VerifyEmail';
 import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
+import GoogleCallback from './pages/GoogleCallback';
 import MyFarm from './pages/MyFarm';
 import FarmForm from './pages/FarmForm';
 import CropForm from './pages/CropForm';
 import CropDetail from './pages/CropDetail';
 import AppNav from './components/AppNav';
+import { Leaf, Loader2 } from 'lucide-react';
 
 function App() {
   const [user, setUser] = useState(null);
-  const [authView, setAuthView] = useState('login'); // 'login' | 'signup' | 'verify' | 'forgot' | 'reset'
+  const [authView, setAuthView] = useState('login');
   const [isAuthInitializing, setIsAuthInitializing] = useState(true);
 
-  // Phase 2: lightweight in-app view routing for authenticated users.
-  // view: 'dashboard' | 'my-farm' | 'farm-form' | 'crop-form' | 'crop-detail'
   const [route, setRoute] = useState({ view: 'dashboard', params: {} });
 
   const navigate = useCallback((view, params = {}) => {
@@ -26,7 +26,6 @@ function App() {
     window.scrollTo({ top: 0 });
   }, []);
 
-  // Initialize and check authenticated user session or URL verification token
   const initUserSession = useCallback(async () => {
     const currentPath = window.location.pathname.replace(/\/+$/, '');
 
@@ -34,8 +33,9 @@ function App() {
       setAuthView('forgot');
     } else if (currentPath.endsWith('/reset-password') && window.location.search.includes('token=')) {
       setAuthView('reset');
+    } else if (currentPath.endsWith('/auth/google/callback')) {
+      setAuthView('google-callback');
     } else if (window.location.search.includes('token=')) {
-      // Legacy/default: any other URL carrying ?token= is an email verification link
       setAuthView('verify');
     }
 
@@ -72,13 +72,17 @@ function App() {
     return data;
   };
 
+  const handleGoogleAuthSuccess = (userData) => {
+    setUser(userData);
+    setAuthView('login');
+  };
+
   const handleLogout = () => {
     clearAuthToken();
     setUser(null);
     setAuthView('login');
   };
 
-  // Navigate to an auth view and clean the browser address bar query/path
   const switchAuthView = (view) => {
     setAuthView(view);
     window.history.replaceState({}, document.title, '/');
@@ -86,35 +90,30 @@ function App() {
 
   if (isAuthInitializing) {
     return (
-      <div className="container center-loading">
-        <div className="card loading-skeleton">
-          <div className="spinner-large"></div>
-          <p className="loading-text">Initializing Smart Agriculture AI Platform...</p>
+      <div className="center-loading">
+        <div className="auth-card-h" style={{ maxWidth: 380, textAlign: 'center' }}>
+          <div className="brand-ring" style={{ margin: '0 auto 18px' }}>
+            <Leaf size={28} />
+          </div>
+          <h2 style={{ fontSize: 18, fontWeight: 700, marginBottom: 4 }}>Harvesta</h2>
+          <p className="muted" style={{ fontSize: 13, marginBottom: 20 }}>
+            Smart Agriculture AI Platform
+          </p>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: 'var(--c-ink-500)', fontSize: 13 }}>
+            <Loader2 size={14} className="animate-spin" />
+            Initializing your workspace…
+          </div>
         </div>
       </div>
     );
   }
 
-  // Handle URL Email Verification view explicitly if requested
   if (authView === 'verify') {
-    return (
-      <VerifyEmail
-        user={user}
-        onContinue={() => switchAuthView('login')}
-      />
-    );
+    return <VerifyEmail user={user} onContinue={() => switchAuthView('login')} />;
   }
-
-  // Handle Forgot Password view
   if (authView === 'forgot') {
-    return (
-      <ForgotPassword
-        onSwitchToLogin={() => switchAuthView('login')}
-      />
-    );
+    return <ForgotPassword onSwitchToLogin={() => switchAuthView('login')} />;
   }
-
-  // Handle Reset Password view (token comes from reset email link)
   if (authView === 'reset') {
     return (
       <ResetPassword
@@ -124,20 +123,22 @@ function App() {
       />
     );
   }
+  if (authView === 'google-callback') {
+    return (
+      <GoogleCallback
+        onAuthSuccess={handleGoogleAuthSuccess}
+        onSwitchToLogin={() => switchAuthView('login')}
+      />
+    );
+  }
 
-  // Render Authenticated Dashboard if user session exists and is verified
   if (user && user.is_verified) {
     const renderView = () => {
       switch (route.view) {
         case 'my-farm':
           return <MyFarm onNavigate={navigate} />;
         case 'farm-form':
-          return (
-            <FarmForm
-              farmId={route.params.farmId ?? null}
-              onNavigate={navigate}
-            />
-          );
+          return <FarmForm farmId={route.params.farmId ?? null} onNavigate={navigate} />;
         case 'crop-form':
           return (
             <CropForm
@@ -147,12 +148,7 @@ function App() {
             />
           );
         case 'crop-detail':
-          return (
-            <CropDetail
-              cropId={route.params.cropId}
-              onNavigate={navigate}
-            />
-          );
+          return <CropDetail cropId={route.params.cropId} onNavigate={navigate} />;
         case 'dashboard':
         default:
           return <Dashboard user={user} onLogout={handleLogout} onNavigate={navigate} />;
@@ -165,13 +161,12 @@ function App() {
 
     return (
       <div className="app-shell">
-        <AppNav active={navActive} onNavigate={navigate} />
+        <AppNav active={navActive} onNavigate={navigate} user={user} />
         <div className="app-main">{renderView()}</div>
       </div>
     );
   }
 
-  // Render Unauthenticated Auth Views
   if (authView === 'signup') {
     return (
       <Signup
